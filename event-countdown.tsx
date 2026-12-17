@@ -21,7 +21,7 @@ export function EventCountdown({ startsAt, copy }: {
     [Math.floor(seconds / 60) % 60, copy.countdownMinutes],
     [seconds % 60, copy.countdownSeconds],
   ] as const;
-  return <section className="gala-countdown" aria-labelledby="countdown-title">
+  return <section className="gala-countdown" id="countdown" aria-labelledby="countdown-title">
     <p className="eyebrow">{copy.countdownKicker}</p>
     <h2 id="countdown-title">{copy.countdownTitle}</h2>
     {seconds === null ? <p>{copy.countdownPending}</p> : seconds === 0 ? <p>{copy.countdownStarted}</p> :

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { defaultCopy, defaultTemplate, type CustomConfig } from "@/lib/customization";
 import { SitePreview } from "./site-preview";
+import { SiteTextChapters } from "./site-text-chapters";
 
 const initial = {
   minAge: 1, maxAge: 120, autoEmail: true, site: { ...defaultCopy },
@@ -32,7 +33,8 @@ const labels: Record<string, string> = {
   gameCoins: "Etykieta monet", gameLevel: "Etykieta poziomu", gameBest: "Etykieta rekordu",
   gamePause: "Przycisk pauzy", gameRewards: "Opis punktacji gry",
 };
-const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"]] as const;
+const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"],
+  ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"]] as const;
 const mailLabels: Record<string, string> = { subject: "Temat", heading: "Nagłówek", body: "Treść",
   image: "Adres HTTPS grafiki", accent: "Kolor (np. #8c6437)", footer: "Podpis" };
 export function CustomEditor() {
@@ -42,6 +44,7 @@ export function CustomEditor() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"site" | "mail" | "age" | "modules">("site");
+  const [previewSection, setPreviewSection] = useState("home");
   async function uploadImage(file: File | undefined, target: "confirmation" | "followup" | "discount" | "organizers") {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20 * 1024 * 1024) {
@@ -92,7 +95,7 @@ export function CustomEditor() {
     </div>
     <div className="settings-form">
       <div hidden={tab !== "modules"}><section className="admin-edit-card settings-section"><h2>Moduły strony</h2>
-        <p>Włącz lub wyłącz elementy strony i zapisz ustawienia. Przycisk zmienia wygląd strony, a otwarciem zapisów sterują ustawienia wydarzenia.</p>
+        <p>Włącz lub wyłącz elementy strony i zapisz ustawienia. Wyłączenie regulaminu usuwa też jego akceptację z formularza. Informacja o prywatności pozostaje w formularzu.</p>
         {modules.map(([key, title]) => <label className="settings-check" key={key}><input type="checkbox" checked={config.site[key] !== "false"}
           onChange={e => setConfig({ ...config, site: { ...config.site, [key]: String(e.target.checked) } })} /> {title}</label>)}
       </section></div>
@@ -101,12 +104,10 @@ export function CustomEditor() {
         <label>Maksymalny wiek<input type="number" min={1} max={120} value={config.maxAge} onChange={e => setConfig({ ...config, maxAge: Number(e.target.value) })} /></label>
       </div></section></div>
       <div hidden={tab !== "site"} className="editor-site-layout"><div>
-      <section className="admin-edit-card settings-section"><h2>Treści strony</h2><div className="settings-grid">
-        {Object.entries(config.site).filter(([key]) => !modules.some(([moduleKey]) => moduleKey === key)).map(([key, value]) => <label key={key} className="wide">{labels[key] ?? (/^(formText|pageText)/.test(key) ? (defaultCopy as Record<string, string>)[key] : key)}
-          <textarea rows={2} value={value} onChange={e => setConfig({ ...config, site: { ...config.site, [key]: e.target.value } })} /></label>)}
-      </div></section>
-      <label>Dodaj logo organizatora<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], "organizers"); e.target.value = ""; }} /></label>
-      </div><SitePreview copy={config.site} /></div>
+      <SiteTextChapters copy={config.site} labels={labels} onSection={setPreviewSection}
+        onChange={(key, value) => setConfig(c => ({ ...c, site: { ...c.site, [key]: value } }))}
+        organizerUpload={<label className="wide">Dodaj logo organizatora<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], "organizers"); e.target.value = ""; }} /></label>} />
+      </div><SitePreview copy={config.site} section={previewSection} /></div>
       <div hidden={tab !== "mail"}>
       <section className="admin-edit-card settings-section"><h2>Wysyłanie maili</h2>
         <label className="settings-check"><input type="checkbox" checked={config.autoEmail} onChange={e => setConfig({ ...config, autoEmail: e.target.checked })} /> Wyślij pierwszy mail automatycznie po zapisie</label>

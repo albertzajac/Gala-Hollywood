@@ -572,3 +572,37 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
 @media (prefers-reduced-motion: reduce) {
   .game-finale { display: none; }
 }
+
+.editor-site-layout:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(290px, 38%); }
+.chapter-search { display: grid; gap: 7px; margin-bottom: 20px; }
+.chapter-search input { width: 100%; }
+.text-chapters { border-top: 1px solid #c9bcaa; }
+.text-chapter { border-bottom: 1px solid #c9bcaa; }
+.chapter-toggle {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+  text-align: left; padding: 16px 4px; background: transparent; color: inherit; border: 0;
+  font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.chapter-toggle span { font-size: 12px; color: #806b59; }
+.chapter-fields { padding: 4px 0 22px; }
+.editor-preview { max-height: calc(100vh - 32px); overflow: auto; padding: 14px; border: 1px solid #c9bcaa; background: #e9e0d4; color: #312722; }
+.preview-toolbar { display: grid; gap: 9px; margin-bottom: 12px; }
+.preview-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.preview-actions button {
+  border: 1px solid #b9aa96; background: transparent; color: inherit;
+  padding: 7px 10px; min-height: 36px; cursor: pointer; font-size: 12px;
+}
+.preview-actions button[aria-pressed="true"] { background: #6a202a; color: white; }
+.preview-frame-host { width: 100%; display: flex; justify-content: center; overflow: hidden; background: #171111; }
+.preview-frame-window { position: relative; overflow: hidden; flex: none; }
+.preview-frame-window iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.editor-preview > small { display: block; margin-top: 10px; line-height: 1.4; }
+.editor-preview.preview-expanded {
+  position: fixed; z-index: 100; inset: 3vh 3vw; width: auto; max-height: none;
+  box-shadow: 0 0 0 100vmax #171111b0; overflow: auto;
+}
+@media (max-width: 900px) {
+  .editor-site-layout:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .editor-preview { position: static; grid-row: 1; max-height: none; }
+  .editor-preview.preview-expanded { position: fixed; }
+}

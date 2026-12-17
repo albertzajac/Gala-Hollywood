@@ -103,7 +103,7 @@ export function PaparazziGame({ copy }: { copy: typeof defaultCopy }) {
     if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) act(dx < 0 ? "left" : "right");
     else if (dy < -22 || (Math.abs(dx) < 15 && Math.abs(dy) < 15)) act("jump");
   }
-  return <section className="paparazzi-section" aria-labelledby="paparazzi-title">
+  return <section className="paparazzi-section" id="game" aria-labelledby="paparazzi-title">
     <p className="eyebrow">{copy.gameKicker}</p><h2 id="paparazzi-title">{copy.gameTitle}</h2><p>{copy.gameIntro}</p>
     <div className="paparazzi-game" ref={gameArea} tabIndex={0} onKeyDown={onKey}>
       <div className="game-screen">
