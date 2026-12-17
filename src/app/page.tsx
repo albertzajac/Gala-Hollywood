@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { RegistrationForm } from "./registration-form";
+import { defaultCopy } from "@/lib/customization";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,9 @@ async function getEventSettings(): Promise<PublicEventSettings | null> {
 
 export default async function HomePage() {
   const settings = await getEventSettings();
+  const client = await createSupabaseServerClient();
+  const copyResult = client ? await client.rpc("public_site_customization") : null;
+  const copy = { ...defaultCopy, ...(copyResult?.data ?? {}) } as typeof defaultCopy;
   const [headingFirst, ...headingRest] = (settings?.event_name ?? "Hollywood Gala").split(/\s+/);
   const date = formattedDate(settings?.starts_at ?? null);
   const price = settings?.individual_price_cents;
@@ -76,102 +80,105 @@ export default async function HomePage() {
   return (
     <main>
       <header className="site-header">
-        <Link className="wordmark" href="#home" aria-label="Hollywood Gala — strona główna">
-          <span className="wordmark-small">wieczór wielkiego kina</span>
-          <span>HOLLYWOOD <i>GALA</i></span>
+        <Link className="wordmark" href="#home" aria-label={copy.pageText000}>
+          <span className="wordmark-small">{copy.brandSmall}</span>
+          <span>{copy.brand}</span>
         </Link>
-        <nav aria-label="Nawigacja główna">
-          <a href="#evening">WIECZÓR</a>
-          <a href="#details">SZCZEGÓŁY</a>
-          <a href="#contact">KONTAKT</a>
+        <nav aria-label={copy.pageText001}>
+          <a href="#evening">{copy.navEvening}</a>
+          <a href="#details">{copy.navDetails}</a>
+          <a href="#contact">{copy.navContact}</a>
         </nav>
         <a className="header-cta" href={settings?.registrations_open ? "#registration" : "#details"}>
-          {settings?.registrations_open ? "ZAPISY" : "INFORMACJE"}
-          <span aria-hidden="true">↗</span>
+          {settings?.registrations_open ? copy.register : copy.info}
+          <span aria-hidden="true">{copy.pageText002}</span>
         </a>
       </header>
 
       <section className="hero" id="home">
         <div className="hero-copy">
-          <p className="eyebrow"><span /> WIECZÓR, KTÓRY ZOSTAJE W PAMIĘCI</p>
+          <p className="eyebrow"><span /> {copy.ribbon}</p>
           <h1>{headingFirst}<br /><em>{headingRest.join(" ") || "Gala"}</em></h1>
           <p className="hero-intro">{settings?.subtitle ?? "Blask wielkiego ekranu. Magia jednej nocy."}</p>
           <div className="hero-actions">
             {settings?.registrations_open ? (
-              <a className="button button-gold" href="#registration">Zarezerwuj miejsce <span>↗</span></a>
+              <a className="button button-gold" href="#registration">{copy.register} <span>{copy.pageText003}</span></a>
             ) : (
-              <a className="button button-gold" href="#details">Poznaj szczegóły <span>↗</span></a>
+              <a className="button button-gold" href="#details">{copy.info} <span>{copy.pageText004}</span></a>
             )}
-            <a className="text-link" href="#evening">O wydarzeniu <span>↓</span></a>
+            <a className="text-link" href="#evening">{copy.about} <span>{copy.pageText005}</span></a>
           </div>
-          <div className="hero-meta" aria-label="Termin i miejsce wydarzenia">
-            <div><span>DATA</span><strong>{date ?? "Wkrótce"}</strong></div>
-            <div><span>MIEJSCE</span><strong>{settings?.venue_name ?? "Szczegóły wkrótce"}</strong></div>
+          <div className="hero-meta" aria-label={copy.pageText006}>
+            <div><span>{copy.pageText007}</span><strong>{date ?? "Wkrótce"}</strong></div>
+            <div><span>{copy.pageText008}</span><strong>{settings?.venue_name ?? "Szczegóły wkrótce"}</strong></div>
           </div>
         </div>
-        <div className="hero-art" role="img" aria-label="Kadr w stylistyce klasycznej premiery filmowej" style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111133, #17111199), url("${heroImage}")`, backgroundPosition: "center", backgroundSize: "cover" } : undefined}>
+        <div className="hero-art" role="img" aria-label={copy.pageText009} style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111133, #17111199), url("${heroImage}")`, backgroundPosition: "center", backgroundSize: "cover" } : undefined}>
           <div className="art-halo" />
           <div className="art-curtain art-curtain-left" />
           <div className="art-curtain art-curtain-right" />
-          <div className="art-frame"><span>AN EVENING<br />IN THE<br /><b>SPOTLIGHT</b></span></div>
+          <div className="art-frame"><span>{copy.pageText010}<br />{copy.pageText011}<br /><b>{copy.pageText012}</b></span></div>
           <div className="art-steps"><i /><i /><i /><i /><i /></div>
-          <p className="art-caption">EST. FOR ONE NIGHT</p>
+          <p className="art-caption">{copy.pageText013}</p>
         </div>
-        <div className="hero-index"><span>01</span><i /> HOLLYWOOD / POLSKA</div>
+        <div className="hero-index"><span>{copy.pageText014}</span><i />{" "}{copy.pageText015}</div>
       </section>
 
       <section className="intro-section" id="evening">
-        <div className="section-index">01 <span>O WIECZORZE</span></div>
+        <div className="section-index">{copy.pageText016}{" "}<span>{copy.pageText017}</span></div>
         <div className="intro-copy">
-          <p className="eyebrow">ŚWIATŁA GAŚNĄ. HISTORIA ZACZYNA SIĘ.</p>
-          <h2>{settings?.subtitle ?? "Jedna noc. Wielki ekran. Wspomnienia, które zostaną z nami."}</h2>
-          <p>{settings?.description ?? "Przygotowujemy wieczór inspirowany złotą erą kina — z czerwonym dywanem, muzyką i elegancją dawnych premier. Pełny opis wydarzenia pojawi się tutaj."}</p>
+          <p className="eyebrow">{copy.introRibbon}</p>
+          <h2>{settings?.subtitle ?? copy.introTitle}</h2>
+          <p>{settings?.description ?? copy.intro}</p>
         </div>
-        <div className="intro-note"><span>HOLLYWOOD<br />GALA</span><i>✳</i><small>WIECZÓR<br />WIELKIEGO KINA</small></div>
+        <div className="intro-note"><span>{copy.pageText018}<br />{copy.pageText019}</span><i>{copy.pageText020}</i><small>{copy.pageText021}<br />{copy.pageText022}</small></div>
       </section>
 
       <section className="details-section" id="details">
         <div className="details-heading">
-          <div className="section-index">02 <span>W TWOIM KALENDARZU</span></div>
-          <h2>Wszystko,<br /><em>co warto wiedzieć.</em></h2>
+          <div className="section-index">{copy.pageText023}{" "}<span>{copy.pageText024}</span></div>
+          <h2>{copy.detailsTitle}</h2>
         </div>
         <div className="detail-list">
-          <article><span className="detail-number">01</span><div><h3>Kiedy</h3><p>{date ?? "Data i godzina zostaną ogłoszone."}</p></div><b>✳</b></article>
-          <article><span className="detail-number">02</span><div><h3>Gdzie</h3><p>{[settings?.venue_name, settings?.venue_address].filter(Boolean).join(" · ") || "Miejsce wydarzenia zostanie ogłoszone."}</p></div><b>✳</b></article>
-          <article><span className="detail-number">03</span><div><h3>Wejście</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : `Bilet indywidualny ${pln(price)}${settings?.group_enabled ? ` · grupa ${settings.discount_threshold} osób: ${pln(settings.discount_amount_cents)} zniżki na osobę` : ""}`}</p></div><b>✳</b></article>
+          <article><span className="detail-number">{copy.pageText025}</span><div><h3>{copy.when}</h3><p>{date ?? "Data i godzina zostaną ogłoszone."}</p></div><b>{copy.pageText026}</b></article>
+          <article><span className="detail-number">{copy.pageText027}</span><div><h3>{copy.where}</h3><p>{[settings?.venue_name, settings?.venue_address].filter(Boolean).join(" · ") || "Miejsce wydarzenia zostanie ogłoszone."}</p></div><b>{copy.pageText028}</b></article>
+          <article><span className="detail-number">{copy.pageText029}</span><div><h3>{copy.entry}</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : `Bilet indywidualny ${pln(price)}${settings?.group_enabled ? ` · grupa ${settings.discount_threshold} osób: ${pln(settings.discount_amount_cents)} zniżki na osobę` : ""}`}</p></div><b>{copy.pageText030}</b></article>
         </div>
       </section>
 
+      {copy.program && <section className="intro-section"><div className="intro-copy"><h2>{copy.programTitle}</h2><p style={{ whiteSpace: "pre-wrap" }}>{copy.program}</p></div></section>}
+      {settings?.group_enabled && copy.groups && <section className="intro-section"><div className="intro-copy"><h2>{copy.groupsTitle}</h2><p style={{ whiteSpace: "pre-wrap" }}>{copy.groups}</p></div></section>}
       <section className="registration-strip" id="registration">
-        <div><p className="eyebrow">TWOJE MIEJSCE CZEKA</p><h2>{settings?.registrations_open ? "Dołącz do nas." : "Kurtyna wkrótce w górę."}</h2></div>
+        <div><p className="eyebrow">{copy.pageText031}</p><h2>{settings?.registrations_open ? copy.registrationTitle : copy.closedTitle}</h2></div>
         {canRegister ? (
-          <p className="setup-note">Zarejestruj się indywidualnie lub dołącz do grupy. Liczba miejsc jest sprawdzana przy każdym zapisie.</p>
+          <p className="setup-note">{copy.registrationIntro}</p>
         ) : settings?.registrations_open ? (
-          <p className="setup-note">Trwa przygotowanie informacji wydarzenia. Formularz pojawi się, gdy konfiguracja będzie kompletna.</p>
+          <p className="setup-note">{copy.pageText032}</p>
         ) : (
           <p className="setup-note">{settings?.announcement ?? "Zapisy jeszcze nie zostały otwarte. Wróć wkrótce po nowe informacje."}</p>
         )}
       </section>
 
-      {canRegister && settings && <section className="registration-form-section"><RegistrationForm settings={settings} /></section>}
+      {canRegister && settings && <section className="registration-form-section"><RegistrationForm settings={{ ...settings, siteCopy: copy }} /></section>}
 
-      <section className="legal-section" aria-label="Regulamin i prywatność">
-        <details id="rules"><summary>Zasady rejestracji</summary><p>{settings?.registration_rules_text ?? "Zasady zapisów zostaną opublikowane przed otwarciem rejestracji."}</p></details>
-        <details id="privacy"><summary>Informacja o prywatności</summary><p>{settings?.privacy_text ?? "Informacja o prywatności zostanie opublikowana przed otwarciem rejestracji."}</p></details>
-        <details id="terms"><summary>Regulamin</summary><p>{settings?.terms_text ?? "Regulamin zostanie opublikowany przed otwarciem rejestracji."}</p></details>
+      <section className="legal-section" aria-label={copy.pageText033}>
+        <details id="rules"><summary>{copy.pageText034}</summary><p>{settings?.registration_rules_text ?? "Zasady zapisów zostaną opublikowane przed otwarciem rejestracji."}</p></details>
+        <details id="privacy"><summary>{copy.pageText035}</summary><p>{settings?.privacy_text ?? "Informacja o prywatności zostanie opublikowana przed otwarciem rejestracji."}</p></details>
+        <details id="terms"><summary>{copy.pageText036}</summary><p>{settings?.terms_text ?? "Regulamin zostanie opublikowany przed otwarciem rejestracji."}</p></details>
       </section>
 
       <footer id="contact">
-        <div className="footer-mark">HOLLYWOOD <i>GALA</i></div>
+        {copy.organizers && <div className="organizer-logos"><span>{copy.organizersTitle}</span>{copy.organizers.split("\n").filter(url => /^https:\/\//i.test(url.trim())).map(url => <img key={url} src={url.trim()} alt={copy.pageText037} />)}</div>}
+        <div className="footer-mark">{copy.pageText038}{" "}<i>{copy.pageText039}</i></div>
         <div className="footer-contact">
-          <span>KONTAKT</span>
-          {settings?.contact_email ? <a href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a> : <p>Dane kontaktowe wkrótce</p>}
+          <span>{copy.contact}</span>
+          {settings?.contact_email ? <a href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a> : <p>{copy.pageText040}</p>}
         </div>
         <div className="footer-legal">
-          <a href="#privacy">Prywatność</a>
-          <a href="#terms">Regulamin</a>
+          <a href="#privacy">{copy.pageText041}</a>
+          <a href="#terms">{copy.pageText042}</a>
         </div>
-        <p className="footer-bottom">© {new Date().getFullYear()} {settings?.event_name ?? "Hollywood Gala"}. WSZELKIE PRAWA ZASTRZEŻONE.</p>
+        <p className="footer-bottom">{copy.pageText043}{" "}{new Date().getFullYear()} {settings?.event_name ?? "Hollywood Gala"}{copy.pageText044}</p>
       </footer>
     </main>
   );

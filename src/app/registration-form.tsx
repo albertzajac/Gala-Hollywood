@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { normalizeGroupName } from "@/lib/registration/group-name";
 
 type EventSettings = {
+  siteCopy?: Record<string, string>;
   event_name: string;
   individual_price_cents: number | null;
   group_enabled: boolean;
@@ -301,10 +302,10 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   if (result) {
     return (
       <section className="registration-panel registration-success" aria-live="polite">
-        <p className="eyebrow">ZAPIS ZOSTAŁ POTWIERDZONY</p>
-        <h3>Do zobaczenia<br /><em>na czerwonym dywanie.</em></h3>
-        <p>Zgłoszenie zostało zapisane. Potwierdzenie e-mail trafiło do kolejki wysyłkowej.</p>
-        <dl><div><dt>IDENTYFIKATOR ZGŁOSZENIA</dt><dd>{result.registrationId}</dd></div><div><dt>KWOTA NALEŻNA</dt><dd>{formatPrice(result.amountDueCents)}</dd></div></dl>
+        <p className="eyebrow">{settings.siteCopy?.formText000 ?? "ZAPIS ZOSTAŁ POTWIERDZONY"}</p>
+        <h3>{settings.siteCopy?.formText001 ?? "Do zobaczenia"}<br /><em>{settings.siteCopy?.formText002 ?? "na czerwonym dywanie."}</em></h3>
+        <p>{settings.siteCopy?.formText003 ?? "Zgłoszenie zostało zapisane. Potwierdzenie e-mail trafiło do kolejki wysyłkowej."}</p>
+        <dl><div><dt>{settings.siteCopy?.formText004 ?? "IDENTYFIKATOR ZGŁOSZENIA"}</dt><dd>{result.registrationId}</dd></div><div><dt>{settings.siteCopy?.formText005 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(result.amountDueCents)}</dd></div></dl>
       </section>
     );
   }
@@ -318,8 +319,8 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   return (
     <section className="registration-panel">
       <div className="registration-panel-top">
-        <div><p className="eyebrow">REZERWACJA MIEJSCA</p><h3>Zapisz się<br /><em>na ten wieczór.</em></h3></div>
-        <div className="form-steps" aria-label="Etapy formularza">
+        <div><p className="eyebrow">{settings.siteCopy?.formText006 ?? "REZERWACJA MIEJSCA"}</p><h3>{settings.siteCopy?.formText007 ?? "Zapisz się"}<br /><em>{settings.siteCopy?.formText008 ?? "na ten wieczór."}</em></h3></div>
+        <div className="form-steps" aria-label={settings.siteCopy?.formText009 ?? "Etapy formularza"}>
           {["type", ...(registrationType === "group" ? ["group"] : []), "details", "review"].map((item, index) => {
             const currentItems = ["type", ...(registrationType === "group" ? ["group"] : []), "details", "review"];
             const currentIndex = currentItems.indexOf(step);
@@ -330,96 +331,96 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
 
       {step === "type" && (
         <div className="form-step-content">
-          <p className="form-question">Wybierz rodzaj rejestracji</p>
+          <p className="form-question">{settings.siteCopy?.formText010 ?? "Wybierz rodzaj rejestracji"}</p>
           <div className="choice-list">
             <button type="button" className={`choice-button ${registrationType === "individual" ? "selected" : ""}`} onClick={() => setRegistrationType("individual")}>
-              <span><b>01</b><strong>Zapis indywidualny</strong></span><i>↗</i>
+              <span><b>{settings.siteCopy?.formText011 ?? "01"}</b><strong>{settings.siteCopy?.formText012 ?? "Zapis indywidualny"}</strong></span><i>{settings.siteCopy?.formText013 ?? "↗"}</i>
             </button>
             {settings.group_enabled && <button type="button" className={`choice-button ${registrationType === "group" ? "selected" : ""}`} onClick={() => setRegistrationType("group")}>
-              <span><b>02</b><strong>Zapis grupowy<small>Zniżka {formatPrice(settings.discount_amount_cents)} dla każdej osoby po zebraniu {settings.discount_threshold} uczestników.</small></strong></span><i>↗</i>
+              <span><b>{settings.siteCopy?.formText014 ?? "02"}</b><strong>{settings.siteCopy?.formText015 ?? "Zapis grupowy"}<small>{settings.siteCopy?.formText016 ?? "Zniżka"}{" "}{formatPrice(settings.discount_amount_cents)}{" "}{settings.siteCopy?.formText017 ?? "dla każdej osoby po zebraniu"}{" "}{settings.discount_threshold}{" "}{settings.siteCopy?.formText018 ?? "uczestników."}</small></strong></span><i>{settings.siteCopy?.formText019 ?? "↗"}</i>
             </button>}
           </div>
-          <div className="form-actions"><span></span><button type="button" className="form-next" disabled={!registrationType} onClick={() => setStep(registrationType === "group" ? "group" : "details")}>DALEJ <span>→</span></button></div>
+          <div className="form-actions"><span></span><button type="button" className="form-next" disabled={!registrationType} onClick={() => setStep(registrationType === "group" ? "group" : "details")}>{settings.siteCopy?.formText020 ?? "DALEJ"}{" "}<span>{settings.siteCopy?.formText021 ?? "→"}</span></button></div>
         </div>
       )}
 
       {step === "group" && (
         <div className="form-step-content">
-          <label className="field-label" htmlFor="group-name">Nazwa grupy</label>
-            <input id="group-name" className="form-input" value={groupName} onChange={(event) => { setGroupName(event.target.value); setPreview(null); }} maxLength={80} placeholder="Wpisz nazwę grupy" autoComplete="off" />
-          <p className="field-hint">Wpisz istniejącą nazwę, aby dołączyć, albo podaj nową, aby rozpocząć grupę. Wielkość liter nie ma znaczenia.</p>
+          <label className="field-label" htmlFor="group-name">{settings.siteCopy?.formText022 ?? "Nazwa grupy"}</label>
+            <input id="group-name" className="form-input" value={groupName} onChange={(event) => { setGroupName(event.target.value); setPreview(null); }} maxLength={80} placeholder={settings.siteCopy?.formText023 ?? "Wpisz nazwę grupy"} autoComplete="off" />
+          <p className="field-hint">{settings.siteCopy?.formText024 ?? "Wpisz istniejącą nazwę, aby dołączyć, albo podaj nową, aby rozpocząć grupę. Wielkość liter nie ma znaczenia."}</p>
           {preview && <div className={`group-preview ${preview.can_join ? "" : "full"}`} aria-live="polite">
-            <div className="group-preview-title"><strong>{preview.display_name.toLocaleUpperCase("pl-PL")}</strong><span>{preview.active_count}/{preview.group_limit} UCZESTNIKÓW</span></div>
+            <div className="group-preview-title"><strong>{preview.display_name.toLocaleUpperCase("pl-PL")}</strong><span>{preview.active_count}{settings.siteCopy?.formText025 ?? "/"}{preview.group_limit}{" "}{settings.siteCopy?.formText026 ?? "UCZESTNIKÓW"}</span></div>
             <div className="group-progress"><span style={{ width: `${Math.min(100, (preview.active_count / preview.group_limit) * 100)}%` }} /></div>
             <p>{preview.active_count === 0 ? "Ta grupa jeszcze nie ma uczestników." : `${preview.active_count} ${personWord(preview.active_count)} zapisanych.`}</p>
             {preview.people_missing_for_discount > 0
-              ? <p>Brakuje {preview.people_missing_for_discount} {personWord(preview.people_missing_for_discount)} do uzyskania zniżki {formatPrice(preview.discount_amount_cents)}.</p>
-              : <p className="group-discount-ready">Grupa uzyskała prawo do zniżki {formatPrice(preview.discount_amount_cents)} na osobę.</p>}
+              ? <p>{settings.siteCopy?.formText027 ?? "Brakuje"}{" "}{preview.people_missing_for_discount} {personWord(preview.people_missing_for_discount)}{" "}{settings.siteCopy?.formText028 ?? "do uzyskania zniżki"}{" "}{formatPrice(preview.discount_amount_cents)}{settings.siteCopy?.formText029 ?? "."}</p>
+              : <p className="group-discount-ready">{settings.siteCopy?.formText030 ?? "Grupa uzyskała prawo do zniżki"}{" "}{formatPrice(preview.discount_amount_cents)}{" "}{settings.siteCopy?.formText031 ?? "na osobę."}</p>}
             {preview.can_join
-              ? <p className="group-open-places">Wolne miejsca: {preview.open_places}.</p>
-              : <p className="group-full-message">Ta grupa osiągnęła maksymalną liczbę uczestników. Wpisz inną nazwę grupy, aby kontynuować.</p>}
+              ? <p className="group-open-places">{settings.siteCopy?.formText032 ?? "Wolne miejsca:"}{" "}{preview.open_places}{settings.siteCopy?.formText033 ?? "."}</p>
+              : <p className="group-full-message">{settings.siteCopy?.formText034 ?? "Ta grupa osiągnęła maksymalną liczbę uczestników. Wpisz inną nazwę grupy, aby kontynuować."}</p>}
           </div>}
           {previewError && <p className="form-error" role="alert">{previewError}</p>}
-          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep("type")}>← WSTECZ</button><button type="button" className="form-next" disabled={!previewMatches || !preview?.can_join} onClick={() => setStep("details")}>DALEJ <span>→</span></button></div>
+          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep("type")}>{settings.siteCopy?.formText035 ?? "← WSTECZ"}</button><button type="button" className="form-next" disabled={!previewMatches || !preview?.can_join} onClick={() => setStep("details")}>{settings.siteCopy?.formText036 ?? "DALEJ"}{" "}<span>{settings.siteCopy?.formText037 ?? "→"}</span></button></div>
         </div>
       )}
 
       {step === "details" && (
         <div className="form-step-content">
-          <p className="form-question">Dane uczestnika</p>
+          <p className="form-question">{settings.siteCopy?.formText038 ?? "Dane uczestnika"}</p>
           <div className="form-fields-grid">
-            <label className="field-label">Imię<input className="form-input" name="firstName" value={fields.firstName} onChange={updateField} maxLength={80} autoComplete="given-name" required /></label>
-            <label className="field-label">Nazwisko<input className="form-input" name="lastName" value={fields.lastName} onChange={updateField} maxLength={100} autoComplete="family-name" required /></label>
-            <label className="field-label field-wide">Adres e-mail<input className="form-input" type="email" name="email" value={fields.email} onChange={updateField} maxLength={254} autoComplete="email" required /></label>
-            <label className="field-label field-wide">Nazwa parafii<input className="form-input" name="parishName" value={fields.parishName} onChange={updateField} maxLength={160} required /></label>
-            <label className="field-label">Wiek<input className="form-input" type="number" name="age" value={fields.age} onChange={updateField} min={1} max={120} inputMode="numeric" required /></label>
+            <label className="field-label">{settings.siteCopy?.formText039 ?? "Imię"}<input className="form-input" name="firstName" value={fields.firstName} onChange={updateField} maxLength={80} autoComplete="given-name" required /></label>
+            <label className="field-label">{settings.siteCopy?.formText040 ?? "Nazwisko"}<input className="form-input" name="lastName" value={fields.lastName} onChange={updateField} maxLength={100} autoComplete="family-name" required /></label>
+            <label className="field-label field-wide">{settings.siteCopy?.formText041 ?? "Adres e-mail"}<input className="form-input" type="email" name="email" value={fields.email} onChange={updateField} maxLength={254} autoComplete="email" required /></label>
+            <label className="field-label field-wide">{settings.siteCopy?.formText042 ?? "Nazwa parafii"}<input className="form-input" name="parishName" value={fields.parishName} onChange={updateField} maxLength={160} required /></label>
+            <label className="field-label">{settings.siteCopy?.formText043 ?? "Wiek"}<input className="form-input" type="number" name="age" value={fields.age} onChange={updateField} min={1} max={120} inputMode="numeric" required /></label>
           </div>
 
           {needsDocument && <div className="minor-upload">
-            <p className="form-question">Zgoda dla osoby niepełnoletniej</p>
+            <p className="form-question">{settings.siteCopy?.formText044 ?? "Zgoda dla osoby niepełnoletniej"}</p>
             <p className="field-hint">{settings.guardian_consent_text || "Dołącz zgodę wymaganą przez organizatora."}</p>
             <label className="upload-button">{uploadProgress === null ? "WYBIERZ DOKUMENT" : uploadProgress < 100 ? "PRZESYŁANIE…" : "DOKUMENT PRZESŁANY ✓"}
               <input type="file" accept={settings.allowed_document_mime_types.join(",")} onChange={onFileSelected} disabled={uploadProgress !== null && uploadProgress < 100} />
             </label>
-            {uploadProgress !== null && <div className="upload-progress" aria-live="polite"><span style={{ width: `${uploadProgress}%` }} /><small>{uploadProgress}%</small></div>}
-            {document && <p className="upload-success">{document.filename} — dokument przesłany i oczekuje na weryfikację.</p>}
+            {uploadProgress !== null && <div className="upload-progress" aria-live="polite"><span style={{ width: `${uploadProgress}%` }} /><small>{uploadProgress}{settings.siteCopy?.formText045 ?? "%"}</small></div>}
+            {document && <p className="upload-success">{document.filename}{" "}{settings.siteCopy?.formText046 ?? "— dokument przesłany i oczekuje na weryfikację."}</p>}
             {uploadError && <p className="form-error" role="alert">{uploadError}</p>}
-            <p className="field-hint">PDF, JPG lub PNG · maks. {(settings.max_document_size_bytes / 1048576).toLocaleString("pl-PL")} MB · plik będzie dostępny wyłącznie administratorowi.</p>
+            <p className="field-hint">{settings.siteCopy?.formText047 ?? "PDF, JPG lub PNG · maks."}{" "}{(settings.max_document_size_bytes / 1048576).toLocaleString("pl-PL")}{" "}{settings.siteCopy?.formText048 ?? "MB · plik będzie dostępny wyłącznie administratorowi."}</p>
           </div>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep(registrationType === "group" ? "group" : "type")}>← WSTECZ</button><button type="button" className="form-next" onClick={continueFromDetails}>PODSUMOWANIE <span>→</span></button></div>
+          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep(registrationType === "group" ? "group" : "type")}>{settings.siteCopy?.formText049 ?? "← WSTECZ"}</button><button type="button" className="form-next" onClick={continueFromDetails}>{settings.siteCopy?.formText050 ?? "PODSUMOWANIE"}{" "}<span>{settings.siteCopy?.formText051 ?? "→"}</span></button></div>
         </div>
       )}
 
       {step === "review" && (
         <div className="form-step-content">
-          <p className="form-question">Sprawdź zgłoszenie</p>
+          <p className="form-question">{settings.siteCopy?.formText052 ?? "Sprawdź zgłoszenie"}</p>
           <dl className="registration-summary">
-            <div><dt>IMIĘ I NAZWISKO</dt><dd>{fields.firstName} {fields.lastName}</dd></div>
-            <div><dt>E-MAIL</dt><dd>{fields.email}</dd></div>
-            <div><dt>PARAFIA</dt><dd>{fields.parishName}</dd></div>
-            <div><dt>WIEK</dt><dd>{age} lat</dd></div>
-            <div><dt>RODZAJ ZAPISU</dt><dd>{registrationType === "group" ? "Grupowy" : "Indywidualny"}</dd></div>
-            {registrationType === "group" && <div><dt>GRUPA</dt><dd>{preview?.display_name ?? groupName}</dd></div>}
-            <div><dt>KWOTA NALEŻNA</dt><dd>{formatPrice(estimatedPrice)}{predictedDiscount ? <small> z uwzględnioną zniżką grupową</small> : null}</dd></div>
-            {needsDocument && <div><dt>ZGODA</dt><dd>{document ? `Przesłana: ${document.filename}` : "Brak wymaganego dokumentu"}</dd></div>}
+            <div><dt>{settings.siteCopy?.formText053 ?? "IMIĘ I NAZWISKO"}</dt><dd>{fields.firstName} {fields.lastName}</dd></div>
+            <div><dt>{settings.siteCopy?.formText054 ?? "E-MAIL"}</dt><dd>{fields.email}</dd></div>
+            <div><dt>{settings.siteCopy?.formText055 ?? "PARAFIA"}</dt><dd>{fields.parishName}</dd></div>
+            <div><dt>{settings.siteCopy?.formText056 ?? "WIEK"}</dt><dd>{age}{" "}{settings.siteCopy?.formText057 ?? "lat"}</dd></div>
+            <div><dt>{settings.siteCopy?.formText058 ?? "RODZAJ ZAPISU"}</dt><dd>{registrationType === "group" ? "Grupowy" : "Indywidualny"}</dd></div>
+            {registrationType === "group" && <div><dt>{settings.siteCopy?.formText059 ?? "GRUPA"}</dt><dd>{preview?.display_name ?? groupName}</dd></div>}
+            <div><dt>{settings.siteCopy?.formText060 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(estimatedPrice)}{predictedDiscount ? <small>{" "}{settings.siteCopy?.formText061 ?? "z uwzględnioną zniżką grupową"}</small> : null}</dd></div>
+            {needsDocument && <div><dt>{settings.siteCopy?.formText062 ?? "ZGODA"}</dt><dd>{document ? `Przesłana: ${document.filename}` : "Brak wymaganego dokumentu"}</dd></div>}
           </dl>
 
           <div className="consent-list">
-            <details><summary>Przeczytaj regulamin</summary><p>{settings.terms_text || "Regulamin zostanie opublikowany przed otwarciem zapisów."}</p></details>
-            <details><summary>Informacja o prywatności</summary><p>{settings.privacy_text || "Informacja o prywatności zostanie opublikowana przed otwarciem zapisów."}</p></details>
-            <label className="consent-check"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} /><span>Akceptuję regulamin wydarzenia.</span></label>
-            <label className="consent-check"><input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} /><span>Potwierdzam zapoznanie się z informacją o przetwarzaniu danych.</span></label>
+            <details><summary>{settings.siteCopy?.formText063 ?? "Przeczytaj regulamin"}</summary><p>{settings.terms_text || "Regulamin zostanie opublikowany przed otwarciem zapisów."}</p></details>
+            <details><summary>{settings.siteCopy?.formText064 ?? "Informacja o prywatności"}</summary><p>{settings.privacy_text || "Informacja o prywatności zostanie opublikowana przed otwarciem zapisów."}</p></details>
+            <label className="consent-check"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} /><span>{settings.siteCopy?.formText065 ?? "Akceptuję regulamin wydarzenia."}</span></label>
+            <label className="consent-check"><input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} /><span>{settings.siteCopy?.formText066 ?? "Potwierdzam zapoznanie się z informacją o przetwarzaniu danych."}</span></label>
             {requiredStatements.map((statement, index) => {
               const key = statement.id ?? `statement-${index}`;
               return <label className="consent-check" key={key}><input type="checkbox" checked={statementChecks[key] === true} onChange={(event) => setStatementChecks((current) => ({ ...current, [key]: event.target.checked }))} /><span>{statement.text}</span></label>;
             })}
-            <label className="consent-check optional"><input type="checkbox" checked={communicationsConsent} onChange={(event) => setCommunicationsConsent(event.target.checked)} /><span>Chcę otrzymywać dodatkowe wiadomości organizacyjne.</span></label>
+            <label className="consent-check optional"><input type="checkbox" checked={communicationsConsent} onChange={(event) => setCommunicationsConsent(event.target.checked)} /><span>{settings.siteCopy?.formText067 ?? "Chcę otrzymywać dodatkowe wiadomości organizacyjne."}</span></label>
           </div>
 
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <div className="form-actions"><button type="button" className="form-back" disabled={submitting} onClick={() => setStep("details")}>← WRÓĆ DO DANYCH</button><button type="button" className="form-submit" disabled={submitting} onClick={submitRegistration}>{submitting ? "ZAPISYWANIE…" : "ZAPISZ SIĘ"}<span>{submitting ? "…" : "↗"}</span></button></div>
-          <p className="privacy-footnote">Dane uczestnika i dokument zgody są widoczne wyłącznie dla uprawnionego administratora wydarzenia.</p>
+          <div className="form-actions"><button type="button" className="form-back" disabled={submitting} onClick={() => setStep("details")}>{settings.siteCopy?.formText068 ?? "← WRÓĆ DO DANYCH"}</button><button type="button" className="form-submit" disabled={submitting} onClick={submitRegistration}>{submitting ? "ZAPISYWANIE…" : "ZAPISZ SIĘ"}<span>{submitting ? "…" : "↗"}</span></button></div>
+          <p className="privacy-footnote">{settings.siteCopy?.formText069 ?? "Dane uczestnika i dokument zgody są widoczne wyłącznie dla uprawnionego administratora wydarzenia."}</p>
         </div>
       )}
     </section>

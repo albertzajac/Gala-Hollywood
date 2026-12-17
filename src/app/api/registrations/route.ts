@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { after } from "next/server";
+import processOutbox from "@/lib/mail/worker";
 import { checkRateLimit, RateLimitUnavailableError, rateLimitedResponse, unavailableResponse } from "@/lib/security/rate-limit";
 import { InputValidationError, parseRegistrationInput } from "@/lib/registration/validation";
 import { isDocumentMetadataAllowed } from "@/lib/registration/document-validation";
@@ -142,6 +144,7 @@ export async function POST(request: Request) {
       }
     }
 
+    if (!data.replayed) after(async () => { try { await processOutbox(); } catch { console.error("Immediate outbox processing failed"); } });
     return Response.json({
       success: true,
       registrationId: data.registration_id,
