@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { RegistrationForm } from "./registration-form";
 import { defaultCopy } from "@/lib/customization";
+import { EventCountdown } from "./event-countdown";
+import { PaparazziGame } from "./paparazzi-game";
 
 export const dynamic = "force-dynamic";
 
@@ -89,10 +91,10 @@ export default async function HomePage() {
           <a href="#details">{copy.navDetails}</a>
           <a href="#contact">{copy.navContact}</a>
         </nav>
-        <a className="header-cta" href={settings?.registrations_open ? "#registration" : "#details"}>
+        {copy.moduleCta !== "false" && <a className="header-cta" href={settings?.registrations_open ? "#registration" : "#details"}>
           {settings?.registrations_open ? copy.register : copy.info}
           <span aria-hidden="true">{copy.pageText002}</span>
-        </a>
+        </a>}
       </header>
 
       <section className="hero" id="home">
@@ -101,11 +103,11 @@ export default async function HomePage() {
           <h1>{headingFirst}<br /><em>{headingRest.join(" ") || "Gala"}</em></h1>
           <p className="hero-intro">{settings?.subtitle ?? "Blask wielkiego ekranu. Magia jednej nocy."}</p>
           <div className="hero-actions">
-            {settings?.registrations_open ? (
-              <a className="button button-gold" href="#registration">{copy.register} <span>{copy.pageText003}</span></a>
+            {copy.moduleCta !== "false" && (settings?.registrations_open ? (
+              <a className="button button-gold gala-register-cta" href="#registration">{copy.register} <span>{copy.pageText003}</span></a>
             ) : (
-              <a className="button button-gold" href="#details">{copy.info} <span>{copy.pageText004}</span></a>
-            )}
+              <a className="button button-gold gala-register-cta" href="#details">{copy.info} <span>{copy.pageText004}</span></a>
+            ))}
             <a className="text-link" href="#evening">{copy.about} <span>{copy.pageText005}</span></a>
           </div>
           <div className="hero-meta" aria-label={copy.pageText006}>
@@ -160,6 +162,9 @@ export default async function HomePage() {
       </section>
 
       {canRegister && settings && <section className="registration-form-section"><RegistrationForm settings={{ ...settings, siteCopy: copy }} /></section>}
+
+      {copy.moduleCountdown !== "false" && <EventCountdown startsAt={settings?.starts_at ?? null} copy={copy} />}
+      {copy.moduleGame !== "false" && <PaparazziGame copy={copy} />}
 
       <section className="legal-section" aria-label={copy.pageText033}>
         <details id="rules"><summary>{copy.pageText034}</summary><p>{settings?.registration_rules_text ?? "Zasady zapisów zostaną opublikowane przed otwarciem rejestracji."}</p></details>

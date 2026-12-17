@@ -22,7 +22,15 @@ const labels: Record<string, string> = {
   registrationIntro: "Opis nad zapisami", organizersTitle: "Tytuł organizatorów",
   organizers: "Logotypy organizatorów — adresy HTTPS, po jednym w linii",
   contact: "Kontakt", rules: "Zasady", privacy: "Prywatność", terms: "Regulamin",
+  countdownTitle: "Tytuł odliczania", countdownPending: "Brak terminu", countdownStarted: "Po rozpoczęciu wydarzenia",
+  gameTitle: "Nazwa gry", gameIntro: "Opis gry", gameStart: "Przycisk startu gry", gameRestart: "Przycisk ponownej gry",
+  gameScore: "Etykieta wyniku", gameHelp: "Instrukcja gry", gameOver: "Koniec gry", gameLeft: "Sterowanie w lewo",
+  gameJump: "Sterowanie skokiem", gameRight: "Sterowanie w prawo",
+  gameKicker: "Napis nad grą", gameResume: "Przycisk wznowienia",
+  countdownKicker: "Napis nad odliczaniem", countdownDays: "Dni", countdownHours: "Godziny",
+  countdownMinutes: "Minuty", countdownSeconds: "Sekundy",
 };
+const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"]] as const;
 const mailLabels: Record<string, string> = { subject: "Temat", heading: "Nagłówek", body: "Treść",
   image: "Adres HTTPS grafiki", accent: "Kolor (np. #8c6437)", footer: "Podpis" };
 export function CustomEditor() {
@@ -31,7 +39,7 @@ export function CustomEditor() {
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"site" | "mail" | "age">("site");
+  const [tab, setTab] = useState<"site" | "mail" | "age" | "modules">("site");
   async function uploadImage(file: File | undefined, target: "confirmation" | "followup" | "discount" | "organizers") {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20 * 1024 * 1024) {
@@ -77,17 +85,22 @@ export function CustomEditor() {
   }
   return <div className="admin-page"><header className="admin-page-header"><div><p className="admin-kicker">PANEL ORGANIZATORA</p><h1>Treści i <em>e-maile.</em></h1></div></header>
     <div className="editor-tabs" role="tablist" aria-label="Ustawienia treści">
-      {([["site", "Wygląd i treści strony"], ["mail", "E-maile"], ["age", "Wiek uczestników"]] as const).map(([key, title]) =>
+      {([["site", "Wygląd i treści strony"], ["modules", "Moduły strony"], ["mail", "E-maile"], ["age", "Wiek uczestników"]] as const).map(([key, title]) =>
         <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{title}</button>)}
     </div>
     <div className="settings-form">
+      <div hidden={tab !== "modules"}><section className="admin-edit-card settings-section"><h2>Moduły strony</h2>
+        <p>Włącz lub wyłącz elementy strony i zapisz ustawienia. Przycisk zmienia wygląd strony, a otwarciem zapisów sterują ustawienia wydarzenia.</p>
+        {modules.map(([key, title]) => <label className="settings-check" key={key}><input type="checkbox" checked={config.site[key] !== "false"}
+          onChange={e => setConfig({ ...config, site: { ...config.site, [key]: String(e.target.checked) } })} /> {title}</label>)}
+      </section></div>
       <div hidden={tab !== "age"}><section className="admin-edit-card settings-section"><h2>Wiek uczestników</h2><div className="settings-grid">
         <label>Minimalny wiek<input type="number" min={1} max={120} value={config.minAge} onChange={e => setConfig({ ...config, minAge: Number(e.target.value) })} /></label>
         <label>Maksymalny wiek<input type="number" min={1} max={120} value={config.maxAge} onChange={e => setConfig({ ...config, maxAge: Number(e.target.value) })} /></label>
       </div></section></div>
       <div hidden={tab !== "site"} className="editor-site-layout"><div>
       <section className="admin-edit-card settings-section"><h2>Treści strony</h2><div className="settings-grid">
-        {Object.entries(config.site).map(([key, value]) => <label key={key} className="wide">{labels[key] ?? (/^(formText|pageText)/.test(key) ? (defaultCopy as Record<string, string>)[key] : key)}
+        {Object.entries(config.site).filter(([key]) => !modules.some(([moduleKey]) => moduleKey === key)).map(([key, value]) => <label key={key} className="wide">{labels[key] ?? (/^(formText|pageText)/.test(key) ? (defaultCopy as Record<string, string>)[key] : key)}
           <textarea rows={2} value={value} onChange={e => setConfig({ ...config, site: { ...config.site, [key]: e.target.value } })} /></label>)}
       </div></section>
       <label>Dodaj logo organizatora<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], "organizers"); e.target.value = ""; }} /></label>
