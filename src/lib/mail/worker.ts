@@ -34,7 +34,9 @@ function renderEmail(message: OutboxMessage) {
       name: String(data.first_name ?? "Uczestniku"), event: String(data.event_name ?? "Hollywood Gala"),
       id: String(message.registration_id ?? ""), amount: amount(data.amount_due_cents), discount: amount(data.discount_cents),
     };
-    const fill = (v: unknown) => String(v ?? "").replace(/\{\{(name|event|id|amount|discount)\}\}/g, (_, key: string) => substitutions[key]);
+    const fill = (v: unknown) => String(v ?? "")
+      .replace(/[^.!?\n]*\{\{id\}\}[^.!?\n]*[.!?]?/gi, "")
+      .replace(/\{\{(name|event|amount|discount)\}\}/g, (_, key: string) => substitutions[key]).trim();
     const subject = fill(custom.subject).replace(/[\r\n]/g, " ").slice(0, 250);
     const accent = /^#[0-9a-f]{6}$/i.test(String(custom.accent)) ? String(custom.accent) : "#8c6437";
     const image = /^https:\/\//i.test(String(custom.image)) ? `<img alt="" src="${htmlEscape(custom.image)}" style="width:100%;max-width:560px;height:auto;display:block">` : "";
@@ -48,11 +50,11 @@ function renderEmail(message: OutboxMessage) {
   const subject = isDiscount ? `Zniżka grupowa — ${String(data.event_name ?? "Hollywood Gala")}` : `Potwierdzenie rejestracji — ${String(data.event_name ?? "Hollywood Gala")}`;
   const content = isDiscount
     ? `<p>Gratulacje, ${firstName}!</p><p>Twoja grupa osiągnęła wymaganą liczbę uczestników. Uzyskujesz prawo do zniżki w wysokości <strong>${htmlEscape(amount(data.discount_cents))}</strong>.</p><p>Kwota należna po uwzględnieniu zniżki: <strong>${htmlEscape(amount(data.amount_due_cents))}</strong>.</p>`
-    : `<p>Dziękujemy za rejestrację, ${firstName}.</p><p>Twoje zgłoszenie zostało zapisane w systemie ${eventName}.</p><p>Identyfikator zgłoszenia: <strong>${htmlEscape(message.registration_id)}</strong>.</p><p>Kwota należna: <strong>${htmlEscape(amount(data.amount_due_cents))}</strong>.</p>`;
+    : `<p>Dziękujemy za rejestrację, ${firstName}.</p><p>Twoje zgłoszenie zostało zapisane w systemie ${eventName}.</p><p>Kwota należna: <strong>${htmlEscape(amount(data.amount_due_cents))}</strong>.</p>`;
   const html = `<!doctype html><html lang="pl"><body style="margin:0;background:#171111;color:#2a211d;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#171111;padding:32px 12px"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#f0e9de"><tr><td style="padding:28px 34px;border-bottom:1px solid #c6a674;text-align:center;color:#241a19;font-family:Georgia,serif;letter-spacing:3px">HOLLYWOOD <span style="color:#8c6437">GALA</span></td></tr><tr><td style="padding:36px 34px;font-size:15px;line-height:1.75">${content}<p style="margin-top:30px;color:#806442;font-family:Georgia,serif">Do zobaczenia,<br />${eventName}</p></td></tr><tr><td style="padding:18px 34px;background:#6a202a;color:#e8dbcc;text-align:center;font-size:10px;letter-spacing:1px">WIADOMOŚĆ ORGANIZACYJNA · HOLLYWOOD GALA</td></tr></table></td></tr></table></body></html>`;
   const text = isDiscount
     ? `Gratulacje, ${String(data.first_name ?? "")}. Twoja grupa osiągnęła wymagany próg. Uzyskujesz prawo do zniżki ${amount(data.discount_cents)}. Kwota należna: ${amount(data.amount_due_cents)}.`
-    : `Dziękujemy za rejestrację na ${String(data.event_name ?? "Hollywood Gala")}. Identyfikator zgłoszenia: ${String(message.registration_id ?? "")}. Kwota należna: ${amount(data.amount_due_cents)}.`;
+    : `Dziękujemy za rejestrację na ${String(data.event_name ?? "Hollywood Gala")}. Kwota należna: ${amount(data.amount_due_cents)}.`;
   return { subject, html, text };
 }
 

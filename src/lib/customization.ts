@@ -131,7 +131,7 @@ export const defaultCopy = {
 export const defaultTemplate = {
   subject: "Potwierdzenie rejestracji — {{event}}",
   heading: "Dziękujemy za zgłoszenie",
-  body: "Cześć {{name}}! Twoje zgłoszenie zostało zapisane. Identyfikator: {{id}}. Kwota: {{amount}}.",
+  body: "Cześć {{name}}! Twoje zgłoszenie zostało zapisane. Kwota: {{amount}}.",
   image: "", accent: "#8c6437", footer: "Do zobaczenia! {{event}}",
 };
 export type CustomConfig = {

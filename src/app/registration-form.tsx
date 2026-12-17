@@ -305,7 +305,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
         <p className="eyebrow">{settings.siteCopy?.formText000 ?? "ZAPIS ZOSTAŁ POTWIERDZONY"}</p>
         <h3>{settings.siteCopy?.formText001 ?? "Do zobaczenia"}<br /><em>{settings.siteCopy?.formText002 ?? "na czerwonym dywanie."}</em></h3>
         <p>{settings.siteCopy?.formText003 ?? "Zgłoszenie zostało zapisane. Potwierdzenie e-mail trafiło do kolejki wysyłkowej."}</p>
-        <dl><div><dt>{settings.siteCopy?.formText004 ?? "IDENTYFIKATOR ZGŁOSZENIA"}</dt><dd>{result.registrationId}</dd></div><div><dt>{settings.siteCopy?.formText005 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(result.amountDueCents)}</dd></div></dl>
+        <dl><div><dt>{settings.siteCopy?.formText005 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(result.amountDueCents)}</dd></div></dl>
       </section>
     );
   }

@@ -460,3 +460,36 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
   .settings-form textarea, .settings-form input { max-width: 100%; }
   .organizer-logos img { max-width: 110px; max-height: 56px; }
 }
+/* Larger controls and content editor */
+.button, .form-next, .form-submit, .upload-button, .admin-primary-button,
+.admin-outline-button, .admin-danger-button, .header-cta {
+  min-height: 48px; font-size: 13px;
+}
+.button, .form-next, .form-submit, .admin-primary-button, .admin-outline-button {
+  padding: 12px 20px;
+}
+.site-header nav a { font-size: 12px; }
+.editor-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+.editor-tabs button { padding: 12px 18px; min-height: 48px; border: 1px solid #b9aa96; background: transparent; color: inherit; cursor: pointer; font-size: 14px; }
+.editor-tabs button[aria-selected="true"] { background: #6a202a; color: white; border-color: #6a202a; }
+.editor-site-layout:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 34%); gap: 22px; align-items: start; }
+.editor-preview { position: sticky; top: 16px; min-width: 0; }
+.preview-screen { border: 1px solid #ad9b83; overflow: hidden; background: #f0e9de; color: #241a19; box-shadow: 0 8px 25px #21181722; }
+.preview-header { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 12px; background: #171111; color: #f0e9de; font-size: 10px; }
+.preview-header span, .preview-hero b { background: #c6a674; color: #241a19; padding: 6px; font-size: 9px; }
+.preview-hero { padding: 22px 14px; background: radial-gradient(ellipse at 85% 20%, #71342c, #241a19 52%, #171111); color: #f0e9de; }
+.preview-hero h2, .preview-section h3 { font-family: Georgia, serif; line-height: 1.15; margin: 10px 0; }
+.preview-hero h2 { font-size: 27px; }
+.preview-hero p, .preview-section p { font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.preview-hero b { display: inline-block; margin-top: 10px; }
+.preview-section { padding: 14px; border-top: 1px solid #c9bcaa; }
+.preview-section img { max-width: 70px; max-height: 40px; margin: 4px; object-fit: contain; }
+@media (max-width: 900px) {
+  .editor-site-layout:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .editor-preview { position: static; grid-row: 1; }
+}
+@media (max-width: 600px) {
+  .editor-tabs button { flex: 1 1 130px; }
+  .site-header nav a { font-size: 10px; }
+  .button, .form-next, .form-submit { min-height: 48px; }
+}

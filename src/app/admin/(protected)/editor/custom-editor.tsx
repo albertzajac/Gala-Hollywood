@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { defaultCopy, defaultTemplate, type CustomConfig } from "@/lib/customization";
+import { SitePreview } from "./site-preview";
 
 const initial = {
   minAge: 1, maxAge: 120, autoEmail: true, site: { ...defaultCopy },
@@ -30,6 +31,7 @@ export function CustomEditor() {
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"site" | "mail" | "age">("site");
   async function uploadImage(file: File | undefined, target: "confirmation" | "followup" | "discount" | "organizers") {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20 * 1024 * 1024) {
@@ -74,19 +76,26 @@ export function CustomEditor() {
     } catch (e) { setNotice(e instanceof Error ? e.message : "Błąd wysyłki."); } finally { setBusy(false); }
   }
   return <div className="admin-page"><header className="admin-page-header"><div><p className="admin-kicker">PANEL ORGANIZATORA</p><h1>Treści i <em>e-maile.</em></h1></div></header>
+    <div className="editor-tabs" role="tablist" aria-label="Ustawienia treści">
+      {([["site", "Wygląd i treści strony"], ["mail", "E-maile"], ["age", "Wiek uczestników"]] as const).map(([key, title]) =>
+        <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{title}</button>)}
+    </div>
     <div className="settings-form">
-      <section className="admin-edit-card settings-section"><h2>Wiek uczestników</h2><div className="settings-grid">
+      <div hidden={tab !== "age"}><section className="admin-edit-card settings-section"><h2>Wiek uczestników</h2><div className="settings-grid">
         <label>Minimalny wiek<input type="number" min={1} max={120} value={config.minAge} onChange={e => setConfig({ ...config, minAge: Number(e.target.value) })} /></label>
         <label>Maksymalny wiek<input type="number" min={1} max={120} value={config.maxAge} onChange={e => setConfig({ ...config, maxAge: Number(e.target.value) })} /></label>
-      </div></section>
+      </div></section></div>
+      <div hidden={tab !== "site"} className="editor-site-layout"><div>
       <section className="admin-edit-card settings-section"><h2>Treści strony</h2><div className="settings-grid">
-        {Object.entries(config.site).map(([key, value]) => <label key={key} className="wide">{labels[key] ?? (key.startsWith("formText") ? (defaultCopy as Record<string, string>)[key] : key)}
+        {Object.entries(config.site).map(([key, value]) => <label key={key} className="wide">{labels[key] ?? (/^(formText|pageText)/.test(key) ? (defaultCopy as Record<string, string>)[key] : key)}
           <textarea rows={2} value={value} onChange={e => setConfig({ ...config, site: { ...config.site, [key]: e.target.value } })} /></label>)}
       </div></section>
       <label>Dodaj logo organizatora<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], "organizers"); e.target.value = ""; }} /></label>
+      </div><SitePreview copy={config.site} /></div>
+      <div hidden={tab !== "mail"}>
       <section className="admin-edit-card settings-section"><h2>Wysyłanie maili</h2>
         <label className="settings-check"><input type="checkbox" checked={config.autoEmail} onChange={e => setConfig({ ...config, autoEmail: e.target.checked })} /> Wyślij pierwszy mail automatycznie po zapisie</label>
-        <p>Zmienne treści: {"{{name}}, {{event}}, {{id}}, {{amount}}, {{discount}}"}</p>
+        <p>Zmienne treści: {"{{name}}, {{event}}, {{amount}}, {{discount}}"}</p>
         {(["confirmation", "followup", "discount"] as const).map(kind => <div key={kind}><h3>{kind === "confirmation" ? "Potwierdzenie" : kind === "discount" ? "Zniżka grupowa" : "Kolejny mail"}</h3>
           <label>Prześlij grafikę maila<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], kind); e.target.value = ""; }} /></label>
           <div className="settings-grid">{Object.entries(config[kind]).map(([key, value]) => <label className="wide" key={key}>{mailLabels[key] ?? key}
@@ -96,12 +105,13 @@ export function CustomEditor() {
             <h3>{config[kind].heading}</h3><p style={{ whiteSpace: "pre-wrap" }}>{config[kind].body}</p><small>{config[kind].footer}</small>
           </div></div>)}
       </section>
+      </div>
       {notice && <p role="status" className="admin-notice">{notice}</p>}
       <button className="admin-primary-button" disabled={!ready || busy} onClick={save}>ZAPISZ USTAWIENIA</button>
-      <section className="admin-edit-card settings-section"><h2>Wyślij kolejny mail</h2>
+      <div hidden={tab !== "mail"}><section className="admin-edit-card settings-section"><h2>Wyślij kolejny mail</h2>
         <p>Najpierw zapisz szablon. Wiadomość trafi do kolejki wysyłkowej.</p>
         <label>Adres odbiorcy<input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <button className="admin-outline-button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onClick={send}>WYŚLIJ</button>
-      </section>
+      </section></div>
     </div></div>;
 }
