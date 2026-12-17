@@ -221,7 +221,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
         const url = `${baseUrl.replace(/\/$/u, "")}/storage/v1/object/upload/sign/minor-consents/${encodedPath}?token=${encodeURIComponent(ticket.token)}`;
         const upload = new XMLHttpRequest();
         uploadRef.current = upload;
-        upload.open("POST", url);
+        upload.open("PUT", url);
         upload.setRequestHeader("apikey", publishableKey);
         upload.setRequestHeader("Authorization", `Bearer ${publishableKey}`);
         upload.setRequestHeader("Content-Type", file.type);
