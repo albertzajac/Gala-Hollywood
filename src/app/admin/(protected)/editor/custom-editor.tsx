@@ -1,0 +1,107 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { defaultCopy, defaultTemplate, type CustomConfig } from "@/lib/customization";
+
+const initial = {
+  minAge: 1, maxAge: 120, autoEmail: true, site: { ...defaultCopy },
+  confirmation: { ...defaultTemplate },
+  followup: { ...defaultTemplate, subject: "Informacje — {{event}}", heading: "Informacje organizacyjne" },
+  discount: { ...defaultTemplate, subject: "Zniżka grupowa — {{event}}", heading: "Zniżka grupowa", body: "Cześć {{name}}! Twoja grupa otrzymała zniżkę {{discount}}. Kwota: {{amount}}." },
+};
+type Config = typeof initial;
+const labels: Record<string, string> = {
+  ribbon: "Napis nad tytułem", brand: "Nazwa w nagłówku", brandSmall: "Podpis marki",
+  navEvening: "Menu wydarzenia", navDetails: "Menu szczegółów", navContact: "Menu kontaktu",
+  register: "Przycisk zapisów", info: "Przycisk informacji", about: "Link o wydarzeniu",
+  introRibbon: "Napis sekcji wydarzenia", introTitle: "Tytuł sekcji wydarzenia", intro: "Opis wydarzenia",
+  detailsTitle: "Tytuł szczegółów", when: "Kiedy", where: "Gdzie", entry: "Wejście",
+  programTitle: "Tytuł planu", program: "Plan imprezy", groupsTitle: "Tytuł zapisów grupowych",
+  groups: "Wyjaśnienie grup", registrationTitle: "Tytuł zapisów", closedTitle: "Tytuł zamkniętych zapisów",
+  registrationIntro: "Opis nad zapisami", organizersTitle: "Tytuł organizatorów",
+  organizers: "Logotypy organizatorów — adresy HTTPS, po jednym w linii",
+  contact: "Kontakt", rules: "Zasady", privacy: "Prywatność", terms: "Regulamin",
+};
+const mailLabels: Record<string, string> = { subject: "Temat", heading: "Nagłówek", body: "Treść",
+  image: "Adres HTTPS grafiki", accent: "Kolor (np. #8c6437)", footer: "Podpis" };
+export function CustomEditor() {
+  const [config, setConfig] = useState<Config>(initial);
+  const [ready, setReady] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function uploadImage(file: File | undefined, target: "confirmation" | "followup" | "discount" | "organizers") {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20 * 1024 * 1024) {
+      setNotice("Wybierz JPG, PNG lub WebP do 20 MB."); return;
+    }
+    setBusy(true);
+    try {
+      const r = await fetch("/api/admin/assets/upload-ticket", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }) });
+      const ticket = await r.json(); if (!r.ok) throw Error(ticket.error);
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      if (!url || !key) throw Error("Brak konfiguracji grafik.");
+      const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error } = await client.storage.from("event-assets").uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type, upsert: false });
+      if (error) throw Error("Nie udało się przesłać grafiki.");
+      const image = client.storage.from("event-assets").getPublicUrl(ticket.path).data.publicUrl;
+      setConfig(c => target === "organizers" ? { ...c, site: { ...c.site, organizers: [c.site.organizers, image].filter(Boolean).join("\n") } }
+        : { ...c, [target]: { ...c[target], image } });
+      setNotice("Grafika dodana. Zapisz ustawienia.");
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Błąd grafiki."); } finally { setBusy(false); }
+  }
+  useEffect(() => { fetch("/api/admin/customization").then(async r => {
+    if (!r.ok) throw Error(); return await r.json() as CustomConfig;
+  }).then(c => setConfig({ ...initial, ...c, site: { ...initial.site, ...c.site },
+    confirmation: { ...initial.confirmation, ...c.confirmation }, followup: { ...initial.followup, ...c.followup }, discount: { ...initial.discount, ...c.discount } }))
+    .catch(() => setNotice("Nie można pobrać ustawień.")).finally(() => setReady(true)); }, []);
+  async function save() {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/admin/customization", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(config) });
+      const b = await r.json(); if (!r.ok) throw Error(b.error);
+      setNotice("Zapisano ustawienia.");
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Błąd zapisu."); } finally { setBusy(false); }
+  }
+  async function send() {
+    if (!window.confirm("Wysłać zapisany szablon do " + email + "?")) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/admin/send-message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+      const b = await r.json(); if (!r.ok) throw Error(b.error);
+      setNotice("Wiadomość dodana do kolejki."); setEmail("");
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Błąd wysyłki."); } finally { setBusy(false); }
+  }
+  return <div className="admin-page"><header className="admin-page-header"><div><p className="admin-kicker">PANEL ORGANIZATORA</p><h1>Treści i <em>e-maile.</em></h1></div></header>
+    <div className="settings-form">
+      <section className="admin-edit-card settings-section"><h2>Wiek uczestników</h2><div className="settings-grid">
+        <label>Minimalny wiek<input type="number" min={1} max={120} value={config.minAge} onChange={e => setConfig({ ...config, minAge: Number(e.target.value) })} /></label>
+        <label>Maksymalny wiek<input type="number" min={1} max={120} value={config.maxAge} onChange={e => setConfig({ ...config, maxAge: Number(e.target.value) })} /></label>
+      </div></section>
+      <section className="admin-edit-card settings-section"><h2>Treści strony</h2><div className="settings-grid">
+        {Object.entries(config.site).map(([key, value]) => <label key={key} className="wide">{labels[key] ?? (key.startsWith("formText") ? (defaultCopy as Record<string, string>)[key] : key)}
+          <textarea rows={2} value={value} onChange={e => setConfig({ ...config, site: { ...config.site, [key]: e.target.value } })} /></label>)}
+      </div></section>
+      <label>Dodaj logo organizatora<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], "organizers"); e.target.value = ""; }} /></label>
+      <section className="admin-edit-card settings-section"><h2>Wysyłanie maili</h2>
+        <label className="settings-check"><input type="checkbox" checked={config.autoEmail} onChange={e => setConfig({ ...config, autoEmail: e.target.checked })} /> Wyślij pierwszy mail automatycznie po zapisie</label>
+        <p>Zmienne treści: {"{{name}}, {{event}}, {{id}}, {{amount}}, {{discount}}"}</p>
+        {(["confirmation", "followup", "discount"] as const).map(kind => <div key={kind}><h3>{kind === "confirmation" ? "Potwierdzenie" : kind === "discount" ? "Zniżka grupowa" : "Kolejny mail"}</h3>
+          <label>Prześlij grafikę maila<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { void uploadImage(e.target.files?.[0], kind); e.target.value = ""; }} /></label>
+          <div className="settings-grid">{Object.entries(config[kind]).map(([key, value]) => <label className="wide" key={key}>{mailLabels[key] ?? key}
+            <textarea rows={key === "body" ? 5 : 2} value={value} onChange={e => setConfig({ ...config, [kind]: { ...config[kind], [key]: e.target.value } })} /></label>)}</div>
+          <div style={{ border: "1px solid " + (config[kind].accent || "#8c6437"), padding: 18, margin: "16px 0" }}>
+            {/^https:\/\//i.test(config[kind].image) && <img src={config[kind].image} alt="" style={{ maxWidth: "100%", maxHeight: 160 }} />}
+            <h3>{config[kind].heading}</h3><p style={{ whiteSpace: "pre-wrap" }}>{config[kind].body}</p><small>{config[kind].footer}</small>
+          </div></div>)}
+      </section>
+      {notice && <p role="status" className="admin-notice">{notice}</p>}
+      <button className="admin-primary-button" disabled={!ready || busy} onClick={save}>ZAPISZ USTAWIENIA</button>
+      <section className="admin-edit-card settings-section"><h2>Wyślij kolejny mail</h2>
+        <p>Najpierw zapisz szablon. Wiadomość trafi do kolejki wysyłkowej.</p>
+        <label>Adres odbiorcy<input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <button className="admin-outline-button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onClick={send}>WYŚLIJ</button>
+      </section>
+    </div></div>;
+}

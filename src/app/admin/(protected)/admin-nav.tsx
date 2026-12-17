@@ -9,6 +9,7 @@ const links = [
   ["/admin/participants", "Uczestnicy"],
   ["/admin/groups", "Grupy"],
   ["/admin/messages", "Wiadomości"],
+  ["/admin/editor", "Treści i wysyłanie maili"],
   ["/admin/settings", "Ustawienia wydarzenia"],
 ] as const;
 
