@@ -1,5 +1,6 @@
 export const defaultCopy = {
   moduleCta: "true", moduleCountdown: "true", moduleGame: "true",
+  moduleTerms: "true", moduleRules: "true", modulePrivacyPublic: "true",
   countdownTitle: "Do rozpoczęcia gali", gameTitle: "Ucieczka przed paparazzi",
   gameIntro: "Przeskakuj aparaty i zmieniaj pasy. Zobacz, jak długo utrzymasz się na czerwonym dywanie.",
   countdownPending: "Termin zostanie ogłoszony.", countdownStarted: "Wydarzenie już się rozpoczęło.",
@@ -7,6 +8,8 @@ export const defaultCopy = {
   gameHelp: "Strzałki zmieniają pas, spacja lub strzałka w górę oznacza skok. Na telefonie użyj przycisków lub przesuń palcem.",
   gameOver: "Koniec rundy", gameLeft: "W lewo", gameJump: "Skok", gameRight: "W prawo",
   gameKicker: "CHWILA ODPOCZYNKU", gameResume: "Wznów grę",
+  gameCoins: "Monety", gameLevel: "Poziom", gameBest: "Rekord", gamePause: "Pauza",
+  gameRewards: "Zbieraj złote monety za 25 punktów. Unikaj aparatów za 10 punktów. Tempo rośnie wraz z poziomem. Rekord zapisuje się na tym urządzeniu.",
   countdownKicker: "HOLLYWOOD GALA", countdownDays: "dni", countdownHours: "godz.", countdownMinutes: "min", countdownSeconds: "sek",
   pageText000: "Hollywood Gala — strona główna",
   pageText001: "Nawigacja główna",
