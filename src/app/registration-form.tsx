@@ -113,6 +113,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const uploadRef = useRef<XMLHttpRequest | null>(null);
 
   const age = fields.age === "" ? null : Number(fields.age);
+  const termsEnabled = settings.siteCopy?.moduleTerms !== "false";
   const needsDocument = Boolean(age !== null && age < 18 && settings.minor_document_required);
   const previewMatches = Boolean(preview && normalizeGroupName(preview.display_name) === normalizeGroupName(groupName));
   const requiredStatements = useMemo(
@@ -253,7 +254,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       setStep("type");
       return;
     }
-    if (!termsAccepted || !privacyAcknowledged || requiredStatements.some((statement, index) => !statementChecks[statement.id ?? `statement-${index}`])) {
+    if ((termsEnabled && !termsAccepted) || !privacyAcknowledged || requiredStatements.some((statement, index) => !statementChecks[statement.id ?? `statement-${index}`])) {
       setFormError("Zaznacz wszystkie wymagane oświadczenia.");
       return;
     }
@@ -274,7 +275,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       parishName: fields.parishName,
       age,
       groupName: registrationType === "group" ? groupName.trim().normalize("NFC") : null,
-      termsAccepted,
+      termsAccepted: termsEnabled && termsAccepted,
       privacyNoticeAcknowledged: privacyAcknowledged,
       communicationsConsent,
       document,
@@ -407,9 +408,9 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
           </dl>
 
           <div className="consent-list">
-            <details><summary>{settings.siteCopy?.formText063 ?? "Przeczytaj regulamin"}</summary><p>{settings.terms_text || "Regulamin zostanie opublikowany przed otwarciem zapisów."}</p></details>
+            {termsEnabled && <details><summary>{settings.siteCopy?.formText063 ?? "Przeczytaj regulamin"}</summary><p>{settings.terms_text || "Regulamin zostanie opublikowany przed otwarciem zapisów."}</p></details>}
             <details><summary>{settings.siteCopy?.formText064 ?? "Informacja o prywatności"}</summary><p>{settings.privacy_text || "Informacja o prywatności zostanie opublikowana przed otwarciem zapisów."}</p></details>
-            <label className="consent-check"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} /><span>{settings.siteCopy?.formText065 ?? "Akceptuję regulamin wydarzenia."}</span></label>
+            {termsEnabled && <label className="consent-check"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} /><span>{settings.siteCopy?.formText065 ?? "Akceptuję regulamin wydarzenia."}</span></label>}
             <label className="consent-check"><input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} /><span>{settings.siteCopy?.formText066 ?? "Potwierdzam zapoznanie się z informacją o przetwarzaniu danych."}</span></label>
             {requiredStatements.map((statement, index) => {
               const key = statement.id ?? `statement-${index}`;

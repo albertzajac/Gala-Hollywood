@@ -7,7 +7,7 @@ export type RegistrationInput = {
   parishName: string;
   age: number;
   groupName: string | null;
-  termsAccepted: true;
+  termsAccepted: boolean;
   privacyNoticeAcknowledged: true;
   communicationsConsent: boolean;
   document: {
@@ -62,7 +62,7 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
   if (!Number.isInteger(body.age) || (body.age as number) < 1 || (body.age as number) > 120) {
     throw new InputValidationError("Podaj prawidłowy wiek.");
   }
-  if (body.termsAccepted !== true || body.privacyNoticeAcknowledged !== true) {
+  if (typeof body.termsAccepted !== "boolean" || body.privacyNoticeAcknowledged !== true) {
     throw new InputValidationError("Zaakceptuj wymagane oświadczenia.");
   }
   if (body.communicationsConsent !== undefined && typeof body.communicationsConsent !== "boolean") {
@@ -102,7 +102,7 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
     parishName,
     age,
     groupName,
-    termsAccepted: true,
+    termsAccepted: body.termsAccepted,
     privacyNoticeAcknowledged: true,
     communicationsConsent: body.communicationsConsent === true,
     document,
