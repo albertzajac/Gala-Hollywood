@@ -28,5 +28,6 @@ export function EventCountdown({ startsAt, copy }: {
       <div className="countdown-units" role="timer" aria-label={copy.countdownTitle}>
         {values.map(([value, unit], index) => <div key={index}><strong>{String(value).padStart(2, "0")}</strong><span>{unit}</span></div>)}
       </div>}
+    <p className="countdown-farewell">{copy.countdownFarewell}</p>
   </section>;
 }

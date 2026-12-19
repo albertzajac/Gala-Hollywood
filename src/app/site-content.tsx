@@ -163,8 +163,10 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         </div>
       </section>
 
-      {copy.program && <section className="intro-section" id="program"><div className="intro-copy"><h2>{copy.programTitle}</h2><p style={{ whiteSpace: "pre-wrap" }}>{copy.program}</p></div></section>}
-      {settings?.group_enabled && copy.groups && <section className="intro-section" id="groups"><div className="intro-copy"><h2>{copy.groupsTitle}</h2><p style={{ whiteSpace: "pre-wrap" }}>{copy.groups}</p></div></section>}
+      {(copy.program || (settings?.group_enabled && copy.groups)) && <section className="evening-guide">
+        {copy.program && <article className="evening-guide-card" id="program"><h2>{copy.programTitle}</h2><p>{copy.program}</p></article>}
+        {settings?.group_enabled && copy.groups && <article className="evening-guide-card" id="groups"><h2>{copy.groupsTitle}</h2><p>{copy.groups}</p></article>}
+      </section>}
       {copy.moduleRules !== "false" && settings?.registration_rules_text?.trim() &&
         <section className="registration-rules" id="rules" aria-labelledby="registration-rules-title">
           <div><h2 id="registration-rules-title">{copy.pageText034}</h2>
