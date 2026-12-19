@@ -782,3 +782,16 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
   .hero-art-picture img { position: static; height: auto; object-fit: contain; }
   .dresscode-section { padding-top: 12px; padding-bottom: 18px; }
 }
+
+/* Program, group information and dress code */
+.evening-guide, .dresscode-section { background: #111; color: #f0e9de; }
+.evening-guide .evening-guide-card {
+  background: #111;
+  color: #f0e9de;
+  border-color: #594a36;
+  border-top-color: #c6a674;
+}
+.evening-guide-card h2, .dresscode-section h2 { color: #e2c99e; }
+.program-timeline li { border-color: #594a36; }
+.program-timeline li span, .dresscode-icon { color: #c6a674; }
+.dresscode-icon { border-color: #806442; }

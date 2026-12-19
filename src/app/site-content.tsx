@@ -31,9 +31,6 @@ export type PublicEventSettings = {
   hero_image_path: string | null;
 };
 
-const pln = (cents: number) =>
-  new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN", maximumFractionDigits: 2 }).format(cents / 100);
-
 function dateParts(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -167,16 +164,6 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
         <div><h2>{copy.dresscodeTitle}</h2><p>{copy.dresscode}</p></div>
       </section>}
-      <section className="details-section" id="details">
-        <div className="details-heading">
-          <div className="section-index">{copy.pageText023}{" "}<span>{copy.pageText024}</span></div>
-          <h2>{copy.detailsTitle}</h2>
-        </div>
-        <div className="detail-list">
-          <article><span className="detail-number">{copy.pageText025}</span><div><h3>{copy.entry}</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : pln(price)}</p></div><b>{copy.pageText026}</b></article>
-          {settings?.group_enabled && <article><span className="detail-number">{copy.pageText027}</span><div><h3>{copy.discountTitle}</h3><p>Od {settings.discount_threshold} osób w grupie: {pln(settings.discount_amount_cents)} zniżki na osobę.</p></div><b>{copy.pageText028}</b></article>}
-        </div>
-      </section>
       {mapQuery && <section className="venue-map" id="venue-map">
         <div className="venue-map-info"><span className="venue-map-pin"><EventIcon kind="pin" /></span>
           <h2>{copy.mapTitle}</h2>
@@ -192,7 +179,7 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
             <p>{settings.registration_rules_text}</p></div>
         </section>}
       <section className="registration-strip" id="registration">
-        <div><p className="eyebrow">{copy.pageText031}</p><h2>{settings?.registrations_open ? copy.registrationTitle : copy.closedTitle}</h2></div>
+        <div id="details"><p className="eyebrow">{copy.pageText031}</p><h2>{settings?.registrations_open ? copy.registrationTitle : copy.closedTitle}</h2></div>
         {canRegister ? (
           <p className="setup-note">{copy.registrationIntro}</p>
         ) : settings?.registrations_open ? (
