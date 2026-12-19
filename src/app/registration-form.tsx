@@ -114,6 +114,8 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const [statementChecks, setStatementChecks] = useState<Record<string, boolean>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const duplicateCheckRef = useRef<AbortController | null>(null);
   const [result, setResult] = useState<RegistrationResult | null>(null);
   const uploadRef = useRef<XMLHttpRequest | null>(null);
   const uploadSequence = useRef(0);
@@ -164,9 +166,12 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
     };
   }, [groupName, registrationType, step]);
 
-  useEffect(() => () => uploadRef.current?.abort(), []);
+  useEffect(() => () => { uploadRef.current?.abort(); duplicateCheckRef.current?.abort(); }, []);
 
   function updateField(event: ChangeEvent<HTMLInputElement>) {
+    duplicateCheckRef.current?.abort();
+    duplicateCheckRef.current = null;
+    setCheckingDuplicate(false);
     setFields((current) => ({ ...current, [event.target.name]: event.target.value }));
     if (event.target.name === "age" && (event.target.value === "" || Number(event.target.value) >= 18)) {
       uploadSequence.current += 1;
@@ -180,8 +185,9 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
     setFormError("");
   }
 
-  function continueFromDetails() {
-    const missing = Object.entries(fields).find(([, value]) => value.trim() === "");
+  async function continueFromDetails() {
+    const missing = [fields.firstName, fields.lastName, fields.email, fields.parishName, fields.age]
+      .some(value => value.trim() === "");
     if (missing) {
       setFormError("Uzupełnij wszystkie wymagane pola.");
       return;
@@ -199,8 +205,37 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       setFormError("Prześlij wymaganą zgodę dla osoby niepełnoletniej.");
       return;
     }
+    duplicateCheckRef.current?.abort();
+    const controller = new AbortController();
+    duplicateCheckRef.current = controller;
+    setCheckingDuplicate(true);
     setFormError("");
-    setStep("review");
+    try {
+      const response = await fetch("/api/registrations/check-duplicate", {
+        method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+        body: JSON.stringify({ firstName: fields.firstName, lastName: fields.lastName, email: fields.email }),
+        signal: controller.signal,
+      });
+      const payload = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok || typeof payload.duplicate !== "boolean") {
+        throw new Error(payload.error ?? "Nie udało się sprawdzić danych. Spróbuj ponownie.");
+      }
+      if (payload.duplicate) {
+        setFormError("Zgłoszenie na to imię i nazwisko lub adres e-mail już istnieje. Sprawdź dane.");
+        return;
+      }
+      setStep("review");
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setFormError(error instanceof Error ? error.message : "Nie udało się sprawdzić danych. Spróbuj ponownie.");
+      }
+    } finally {
+      if (duplicateCheckRef.current === controller) {
+        duplicateCheckRef.current = null;
+        setCheckingDuplicate(false);
+      }
+    }
   }
 
   async function onFileSelected(event: ChangeEvent<HTMLInputElement>) {
@@ -434,7 +469,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             </>}
           </div>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep(registrationType === "group" ? "group" : "type")}>{settings.siteCopy?.formText049 ?? "← WSTECZ"}</button><button type="button" className="form-next" disabled={!ageValid} onClick={continueFromDetails}>{settings.siteCopy?.formText050 ?? "PODSUMOWANIE"}{" "}<span>{settings.siteCopy?.formText051 ?? "→"}</span></button></div>
+          <div className="form-actions"><button type="button" className="form-back" disabled={checkingDuplicate} onClick={() => setStep(registrationType === "group" ? "group" : "type")}>{settings.siteCopy?.formText049 ?? "← WSTECZ"}</button><button type="button" className="form-next" disabled={!ageValid || checkingDuplicate} onClick={continueFromDetails}>{checkingDuplicate ? "SPRAWDZANIE…" : settings.siteCopy?.formText050 ?? "PODSUMOWANIE"}{" "}<span>{settings.siteCopy?.formText051 ?? "→"}</span></button></div>
         </div>
       )}
 
