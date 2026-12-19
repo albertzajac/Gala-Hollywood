@@ -827,3 +827,8 @@ main > footer {
 main > footer .footer-bottom { color: #dbc5bd; }
 main > footer .footer-contact p, main > footer .footer-legal { color: #e1ccc3; }
 main > footer .footer-legal a:hover { color: #f3d9a6; }
+
+/* Delikatne podniesienie grafiki przy zachowaniu jej proporcji. */
+.hero-art.hero-art-picture { position: relative; top: -8px; }
+.favorite-color-preview { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; white-space: nowrap; }
+.favorite-color-preview > span { display: inline-block; width: 15px; height: 15px; border: 1px solid #8b7967; border-radius: 50%; }

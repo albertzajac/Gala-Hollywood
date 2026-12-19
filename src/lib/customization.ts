@@ -132,6 +132,8 @@ export const defaultCopy = {
   formText070: "Chcę otrzymywać dodatkowe wiadomości organizacyjne.",
   formText071: "Dostarczę zgodę opiekuna na miejscu.",
   formText072: "Wezmę zgodę na bal.",
+  formText073: "Twój ulubiony kolor",
+  formText074: "Opcjonalnie. Użyjemy koloru w Twoim mailu z potwierdzeniem.",
   ribbon: "ZAPROSZENIE",
   brand: "Strona wydarzenia", brandSmall: "Informacje i zapisy",
   navEvening: "O wydarzeniu", navDetails: "Bilety", navContact: "Kontakt",

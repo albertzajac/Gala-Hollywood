@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { normalizeGroupName } from "@/lib/registration/group-name";
+import { resolveFavoriteColor } from "@/lib/registration/favorite-color";
 
 type EventSettings = {
   min_age?: number;
@@ -58,10 +59,11 @@ type FormFields = {
   lastName: string;
   email: string;
   parishName: string;
+  favoriteColor: string;
   age: string;
 };
 
-const EMPTY_FIELDS: FormFields = { firstName: "", lastName: "", email: "", parishName: "", age: "" };
+const EMPTY_FIELDS: FormFields = { firstName: "", lastName: "", email: "", parishName: "", favoriteColor: "", age: "" };
 const PLURAL = new Intl.PluralRules("pl-PL");
 
 function personWord(count: number) {
@@ -292,6 +294,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       lastName: fields.lastName,
       email: fields.email,
       parishName: fields.parishName,
+      favoriteColor: fields.favoriteColor,
       age,
       groupName: registrationType === "group" ? groupName.trim().normalize("NFC") : null,
       termsAccepted: termsEnabled && termsAccepted,
@@ -394,6 +397,12 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <label className="field-label">{settings.siteCopy?.formText040 ?? "Nazwisko"}<input className="form-input" name="lastName" value={fields.lastName} onChange={updateField} maxLength={100} autoComplete="family-name" required /></label>
             <label className="field-label field-wide">{settings.siteCopy?.formText041 ?? "Adres e-mail"}<input className="form-input" type="email" name="email" value={fields.email} onChange={updateField} maxLength={254} autoComplete="email" required /></label>
             <label className="field-label field-wide">{settings.siteCopy?.formText042 ?? "Nazwa parafii"}<input className="form-input" name="parishName" value={fields.parishName} onChange={updateField} maxLength={160} required /></label>
+            <label className="field-label field-wide">{settings.siteCopy?.formText073 ?? "Twój ulubiony kolor"}
+              <input className="form-input" name="favoriteColor" value={fields.favoriteColor} onChange={updateField} maxLength={60} placeholder="np. bordowy, butelkowa zieleń" />
+              <span className="field-hint">{settings.siteCopy?.formText074 ?? "Opcjonalnie. Użyjemy koloru w Twoim mailu z potwierdzeniem."}
+                {fields.favoriteColor.trim() && <span className="favorite-color-preview"><span aria-hidden="true" style={{ backgroundColor: resolveFavoriteColor(fields.favoriteColor).hex }} /> {resolveFavoriteColor(fields.favoriteColor).hex}</span>}
+              </span>
+            </label>
             <label className="field-label">{settings.siteCopy?.formText043 ?? "Wiek"}<input className="form-input" type="number" name="age" value={fields.age} onChange={updateField} min={minAge} max={maxAge} step={1} inputMode="numeric" aria-invalid={Boolean(ageError)} aria-describedby="age-range" required />
               <span id="age-range" className={ageError ? "form-error" : "field-hint"} aria-live="polite">{ageError || `Dozwolony wiek: ${minAge}–${maxAge} lat.`}</span></label>
           </div>
@@ -435,6 +444,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <div><dt>{settings.siteCopy?.formText054 ?? "E-MAIL"}</dt><dd>{fields.email}</dd></div>
             <div><dt>{settings.siteCopy?.formText055 ?? "PARAFIA"}</dt><dd>{fields.parishName}</dd></div>
             <div><dt>{settings.siteCopy?.formText056 ?? "WIEK"}</dt><dd>{age}{" "}{settings.siteCopy?.formText057 ?? "lat"}</dd></div>
+            {fields.favoriteColor.trim() && <div><dt>ULUBIONY KOLOR</dt><dd>{fields.favoriteColor}</dd></div>}
             <div><dt>{settings.siteCopy?.formText058 ?? "RODZAJ ZAPISU"}</dt><dd>{registrationType === "group" ? "Grupowy" : "Indywidualny"}</dd></div>
             {registrationType === "group" && <div><dt>{settings.siteCopy?.formText059 ?? "GRUPA"}</dt><dd>{preview?.display_name ?? groupName}</dd></div>}
             <div><dt>{settings.siteCopy?.formText060 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(estimatedPrice)}{predictedDiscount ? <small>{" "}{settings.siteCopy?.formText061 ?? "z uwzględnioną zniżką grupową"}</small> : null}</dd></div>

@@ -5,6 +5,7 @@ export type RegistrationInput = {
   lastName: string;
   email: string;
   parishName: string;
+  favoriteColor: string;
   age: number;
   groupName: string | null;
   termsAccepted: boolean;
@@ -59,6 +60,7 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
   const lastName = text(body.lastName, "nazwisko", 1, 100);
   const email = text(body.email, "adres e-mail", 3, 254).toLocaleLowerCase("pl-PL");
   const parishName = text(body.parishName, "parafia", 1, 160);
+  const favoriteColor = body.favoriteColor === undefined ? "" : text(body.favoriteColor, "ulubiony kolor", 0, 60);
   if (!EMAIL.test(email)) throw new InputValidationError("Podaj prawidłowy adres e-mail.");
   if (!Number.isInteger(body.age) || (body.age as number) < 1 || (body.age as number) > 120) {
     throw new InputValidationError("Podaj prawidłowy wiek.");
@@ -106,6 +108,7 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
     lastName,
     email,
     parishName,
+    favoriteColor,
     age,
     groupName,
     termsAccepted: body.termsAccepted,

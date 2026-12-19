@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { DEFAULT_GALA_COLOR, readableInk } from "../registration/favorite-color";
 
 type OutboxMessage = {
   id: string;
@@ -26,6 +27,38 @@ function amount(value: unknown) {
   return new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" }).format(cents / 100);
 }
 
+function galaConfirmation(data: Record<string, unknown>, heading: string, body: string, footer: string, imageUrl?: unknown) {
+  const rawColor = String(data.favorite_color_hex ?? "");
+  const color = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : DEFAULT_GALA_COLOR;
+  const ink = readableInk(color);
+  const event = htmlEscape(data.event_name ?? "Gala Hollywood");
+  let site = "https://galahollywood.netlify.app";
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? site);
+    if (url.protocol === "https:" && !url.username && !url.password) site = url.origin;
+  } catch { /* Use the public Gala address. */ }
+  const image = /^https:\/\//i.test(String(imageUrl ?? ""))
+    ? `<tr><td><img alt="" src="${htmlEscape(imageUrl)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></td></tr>` : "";
+  const lines = htmlEscape(body).replace(/\r?\n/g, "<br>");
+  const html = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background-color:#211719;font-family:Arial,Helvetica,sans-serif;color:#292121">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#211719"><tr><td align="center" style="padding:24px 10px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background-color:#f6efe3" bgcolor="#f6efe3">
+<tr><td bgcolor="${color}" style="background-color:${color};padding:28px 24px;text-align:center;border-top:4px solid #c6a674;border-bottom:4px solid #c6a674">
+<p style="margin:0;color:${ink};font-family:Georgia,serif;font-size:26px;letter-spacing:2px">${event}</p>
+<p style="margin:8px 0 0;color:${ink};font-size:12px;letter-spacing:2px">POTWIERDZENIE ZAPISU</p></td></tr>
+${image}
+<tr><td style="padding:30px 26px;color:#292121">
+<h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:27px;line-height:1.25;color:#292121">${htmlEscape(heading)}</h1>
+<p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#292121">${lines}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${color}" style="background-color:${color};border:2px solid #c6a674;border-radius:4px">
+<a href="${htmlEscape(site)}" style="display:inline-block;padding:13px 22px;color:${ink};font-size:15px;font-weight:bold;text-decoration:none">Odwiedź stronę gali</a></td></tr></table>
+<p style="margin:24px 0 0;font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#654927">${htmlEscape(footer).replace(/\r?\n/g, "<br>")}</p></td></tr>
+<tr><td bgcolor="${color}" style="background-color:${color};border-top:3px solid #c6a674;padding:14px;text-align:center;color:${ink};font-size:12px">Wiadomość organizacyjna · ${event}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { html, text: [heading, body, footer, site].join("\n\n") };
+}
+
 function renderEmail(message: OutboxMessage) {
   const data = message.template_data ?? {};
   const custom = data.custom as Record<string, unknown> | undefined;
@@ -41,6 +74,9 @@ function renderEmail(message: OutboxMessage) {
     const accent = /^#[0-9a-f]{6}$/i.test(String(custom.accent)) ? String(custom.accent) : "#8c6437";
     const image = /^https:\/\//i.test(String(custom.image)) ? `<img alt="" src="${htmlEscape(custom.image)}" style="width:100%;max-width:560px;height:auto;display:block">` : "";
     const heading = fill(custom.heading), body = fill(custom.body), footer = fill(custom.footer);
+    if (message.mail_type === "registration_confirmation") {
+      return { subject, ...galaConfirmation(data, heading, body, footer, custom.image) };
+    }
     const html = `<!doctype html><html lang="pl"><body style="margin:0;background:#171111;font-family:Arial,Helvetica,sans-serif;color:#2a211d"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#f0e9de"><tr><td>${image}</td></tr><tr><td style="padding:28px;border-top:4px solid ${accent}"><p style="font-family:Georgia,serif;color:${accent};letter-spacing:2px">${htmlEscape(substitutions.event)}</p><h1 style="font-family:Georgia,serif;font-size:30px">${htmlEscape(heading)}</h1><p style="line-height:1.7;white-space:pre-wrap">${htmlEscape(body)}</p><p style="color:${accent}">${htmlEscape(footer)}</p></td></tr></table></td></tr></table></body></html>`;
     return { subject, html, text: [heading, body, footer].join("\n\n") };
   }
@@ -48,6 +84,11 @@ function renderEmail(message: OutboxMessage) {
   const eventName = htmlEscape(data.event_name ?? "Hollywood Gala");
   const isDiscount = message.mail_type === "group_discount";
   const subject = isDiscount ? `Zniżka grupowa — ${String(data.event_name ?? "Hollywood Gala")}` : `Potwierdzenie rejestracji — ${String(data.event_name ?? "Hollywood Gala")}`;
+  if (message.mail_type === "registration_confirmation") {
+    const name = String(data.first_name ?? "Uczestniku");
+    const body = `Cześć, ${name}! Twoje zgłoszenie zostało zapisane.\nKwota należna: ${amount(data.amount_due_cents)}.`;
+    return { subject: subject.replace(/[\r\n]/g, " "), ...galaConfirmation(data, "Dziękujemy za zgłoszenie", body, "Do zobaczenia na gali!") };
+  }
   const content = isDiscount
     ? `<p>Gratulacje, ${firstName}!</p><p>Twoja grupa osiągnęła wymaganą liczbę uczestników. Uzyskujesz prawo do zniżki w wysokości <strong>${htmlEscape(amount(data.discount_cents))}</strong>.</p><p>Kwota należna po uwzględnieniu zniżki: <strong>${htmlEscape(amount(data.amount_due_cents))}</strong>.</p>`
     : `<p>Dziękujemy za rejestrację, ${firstName}.</p><p>Twoje zgłoszenie zostało zapisane w systemie ${eventName}.</p><p>Kwota należna: <strong>${htmlEscape(amount(data.amount_due_cents))}</strong>.</p>`;

@@ -3,6 +3,7 @@ import { after } from "next/server";
 import processOutbox from "@/lib/mail/worker";
 import { checkRateLimit, RateLimitUnavailableError, rateLimitedResponse, unavailableResponse } from "@/lib/security/rate-limit";
 import { InputValidationError, parseRegistrationInput } from "@/lib/registration/validation";
+import { resolveFavoriteColor } from "@/lib/registration/favorite-color";
 import { isDocumentMetadataAllowed } from "@/lib/registration/document-validation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data, error } = await admin.rpc("register_participant", {
+    const { data, error } = await admin.rpc("register_participant_with_color", {
       p_idempotency_key: input.idempotencyKey,
       p_registration_type: input.registrationType,
       p_first_name: input.firstName,
@@ -132,6 +133,7 @@ export async function POST(request: Request) {
       p_document_size_bytes: input.document?.sizeBytes ?? null,
       p_document_sha256_hex: documentHash,
       p_consent_on_site: input.consentOnSite,
+      p_favorite_color_hex: resolveFavoriteColor(input.favoriteColor).hex,
     });
 
     if (error || !data?.registration_id) {
