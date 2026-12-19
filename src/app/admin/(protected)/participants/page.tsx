@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAdminSession } from "@/lib/security/admin-session";
+import { QuickPayment } from "./quick-payment";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 30;
@@ -98,12 +99,15 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
       {error ? <div className="admin-notice error">Nie udało się pobrać listy uczestników.</div> : <div className="admin-table-wrap">
         <table className="admin-table">
           <thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>RODZAJ / GRUPA</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>DATA</th></tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.registration_id}>
+          <tbody>{rows.map((row) => <tr key={row.registration_id} className={row.payment_status === "paid" ? "participant-paid" : undefined}>
             <td><Link className="participant-name" href={`/admin/participants/${row.registration_id}`}>{row.first_name} {row.last_name}</Link><small>{row.email}</small></td>
             <td>{row.parish_name}<small>{row.age} lat</small></td>
             <td>{row.registration_type === "group" ? "Grupowy" : "Indywidualny"}<small>{row.group_name ?? "—"}</small></td>
             <td>{money(row.amount_due_cents)}<small>Wpłacono {money(row.amount_paid_cents)}</small></td>
-            <td><span className={`status-pill ${row.payment_status}`}>{payments[row.payment_status] ?? row.payment_status}</span></td>
+            <td><span className={`status-pill ${row.payment_status}`}>{payments[row.payment_status] ?? row.payment_status}</span>
+              {row.payment_status === "unpaid" && <QuickPayment id={row.registration_id} due={row.amount_due_cents}
+                name={row.first_name + " " + row.last_name} refunded={row.refunded_cents} />}
+            </td>
             <td>{row.age >= 18 ? "—" : row.has_minor_document ? <span className="status-ok">Przesłana</span> : pledgedIds.has(row.registration_id) ? <span>Do dostarczenia na miejscu</span> : <span className="status-missing">Brak</span>}</td>
             <td>{new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", year: "numeric" }).format(new Date(row.registered_at))}</td>
           </tr>)}</tbody>

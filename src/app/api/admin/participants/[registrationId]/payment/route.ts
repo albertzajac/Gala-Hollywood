@@ -21,6 +21,17 @@ export async function PATCH(request: Request, context: Context) {
   } catch {
     return Response.json({ error: "Nieprawidłowe dane." }, { status: 400 });
   }
+  if (body.confirmFullPayment === true) {
+    const { data: row, error: readError } = await auth.session.supabase.from("registrations")
+      .select("status,payment_status,amount_due_cents,amount_paid_cents,refunded_cents")
+      .eq("id", registrationId).maybeSingle();
+    if (readError || !row) return Response.json({ error: "Nie znaleziono zgłoszenia." }, { status: 404 });
+    if (row.status !== "confirmed" || row.payment_status !== "unpaid" || row.refunded_cents !== 0 ||
+        row.amount_paid_cents > row.amount_due_cents || body.expectedDueCents !== row.amount_due_cents) {
+      return Response.json({ error: "Rozliczenie się zmieniło. Odśwież listę i sprawdź płatność w szczegółach." }, { status: 409 });
+    }
+    body = { paymentStatus: "paid", amountPaidCents: row.amount_due_cents, refundedCents: 0 };
+  }
   if (!Number.isSafeInteger(body.amountPaidCents) || !Number.isSafeInteger(body.refundedCents)) {
     return Response.json({ error: "Podaj prawidłowe kwoty w groszach." }, { status: 400 });
   }
