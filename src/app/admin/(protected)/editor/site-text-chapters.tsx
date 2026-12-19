@@ -35,7 +35,7 @@ function chapterFor(key: string) {
   }
   if (["ribbon", "brand", "brandSmall", "register", "info", "about", "navEvening", "navDetails", "navContact"].includes(key)) return "home";
   if (["introRibbon", "introTitle", "intro"].includes(key)) return "evening";
-  if (["detailsTitle", "when", "where", "entry", "discountTitle", "programTitle", "program", "groupsTitle", "groups"].includes(key)) return "details";
+  if (["detailsTitle", "when", "where", "entry", "discountTitle", "programTitle", "program", "programPending", "groupsTitle", "groups", "dresscodeTitle", "dresscode", "mapTitle", "mapLink", "mapLabel"].includes(key)) return "details";
   if (["registrationTitle", "closedTitle", "registrationIntro"].includes(key)) return "registration";
   if (["rules", "privacy", "terms"].includes(key)) return "legal";
   if (["organizersTitle", "organizers", "contact"].includes(key)) return "contact";

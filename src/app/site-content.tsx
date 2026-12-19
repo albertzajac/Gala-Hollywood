@@ -86,6 +86,9 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
   const eventDate = dateParts(settings?.starts_at ?? null);
   const price = settings?.individual_price_cents;
   const heroImage = publicImageUrl(settings?.hero_image_path ?? null);
+  const venueAddress = settings?.venue_address?.trim();
+  const mapQuery = venueAddress ? encodeURIComponent(venueAddress) : null;
+  const programLines = copy.program.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const privacyTextRequired = copy.modulePrivacyPublic !== "false" || copy.modulePrivacyForm !== "false" || copy.modulePrivacyAcknowledgement !== "false";
   const canRegister = Boolean(settings?.registrations_open && price !== null && settings?.starts_at
     && settings?.venue_name?.trim() && settings?.venue_address?.trim()
@@ -163,9 +166,25 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         </div>
       </section>
 
-      {(copy.program || (settings?.group_enabled && copy.groups)) && <section className="evening-guide">
-        {copy.program && <article className="evening-guide-card" id="program"><h2>{copy.programTitle}</h2><p>{copy.program}</p></article>}
+      {(copy.program || copy.programPending || (settings?.group_enabled && copy.groups)) && <section className="evening-guide">
+        {(copy.program || copy.programPending) && <article className="evening-guide-card program-card" id="program">
+          <h2>{copy.programTitle}</h2>
+          {programLines.length > 1 ? <ol className="program-timeline">{programLines.map((line, index) => <li key={index}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{line}</li>)}</ol> : <p>{programLines[0] || copy.programPending}</p>}
+        </article>}
         {settings?.group_enabled && copy.groups && <article className="evening-guide-card" id="groups"><h2>{copy.groupsTitle}</h2><p>{copy.groups}</p></article>}
+      </section>}
+      {copy.dresscode && <section className="dresscode-section" id="dresscode">
+        <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
+        <div><h2>{copy.dresscodeTitle}</h2><p>{copy.dresscode}</p></div>
+      </section>}
+      {mapQuery && <section className="venue-map" id="venue-map">
+        <div className="venue-map-info"><span className="venue-map-pin"><EventIcon kind="pin" /></span>
+          <h2>{copy.mapTitle}</h2>
+          {settings?.venue_name && <strong>{settings.venue_name}</strong>}
+          <p>{venueAddress}</p>
+          <a className="map-directions" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} target="_blank" rel="noopener noreferrer">{copy.mapLink} <span aria-hidden="true">↗</span></a>
+        </div>
+        <div className="venue-map-frame"><iframe title={copy.mapLabel} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.google.com/maps?q=${mapQuery}&output=embed`} /></div>
       </section>}
       {copy.moduleRules !== "false" && settings?.registration_rules_text?.trim() &&
         <section className="registration-rules" id="rules" aria-labelledby="registration-rules-title">
