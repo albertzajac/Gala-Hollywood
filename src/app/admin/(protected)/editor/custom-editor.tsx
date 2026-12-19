@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { defaultCopy, defaultTemplate, type CustomConfig } from "@/lib/customization";
 import { SitePreview } from "./site-preview";
 import { SiteTextChapters } from "./site-text-chapters";
+import { Broadcast } from "./broadcast";
 
 const initial = {
   minAge: 1, maxAge: 120, autoEmail: true, site: { ...defaultCopy },
@@ -130,10 +131,12 @@ export function CustomEditor() {
       </div>
       {notice && <p role="status" className="admin-notice">{notice}</p>}
       <button className="admin-primary-button" disabled={!ready || busy} onClick={save}>ZAPISZ USTAWIENIA</button>
-      <div hidden={tab !== "mail"}><section className="admin-edit-card settings-section"><h2>Wyślij kolejny mail</h2>
+      <div hidden={tab !== "mail"}><section className="admin-edit-card settings-section"><h2>Wiadomość na jeden adres</h2>
         <p>Najpierw zapisz szablon. Wiadomość trafi do kolejki wysyłkowej.</p>
         <label>Adres odbiorcy<input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <button className="admin-outline-button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onClick={send}>WYŚLIJ</button>
-      </section></div>
+      </section>
+      {ready && tab === "mail" && <Broadcast template={config.followup} busy={busy} setBusy={setBusy} />}
+      </div>
     </div></div>;
 }

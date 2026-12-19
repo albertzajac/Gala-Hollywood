@@ -1,4 +1,5 @@
 import { requireAdminApi } from "@/lib/security/admin-api";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -65,5 +66,15 @@ export async function DELETE(request: Request, context: Context) {
     p_preserve_existing_discounts: body.preserveExistingDiscounts,
   });
   if (error) return Response.json({ error: "Nie udało się usunąć uczestnika." }, { status: error.message.includes("FORBIDDEN") ? 403 : 400 });
-  return Response.json({ success: true, result: data }, { headers: { "Cache-Control": "no-store" } });
+  // A delivery already handed to the provider cannot be recalled.
+  let mailWarning = false;
+  try {
+    const cleanup = await createSupabaseAdminClient().from("email_outbox")
+      .update({ status: "cancelled", updated_at: new Date().toISOString() })
+      .eq("registration_id", registrationId).in("status", ["pending", "failed"]);
+    mailWarning = Boolean(cleanup.error);
+  } catch {
+    mailWarning = true;
+  }
+  return Response.json({ success: true, result: data, mailWarning }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -31,11 +31,10 @@ export async function GET(request: Request) {
   const auth = await requireAdminApi(request);
   if ("response" in auth) return auth.response;
   const params = new URL(request.url).searchParams;
-  const status = params.get("status");
   const kind = params.get("type");
   const payment = params.get("payment");
   const missingConsent = params.get("consent") === "missing";
-  const allowedStatus = status && ["confirmed", "cancelled"].includes(status) ? status : null;
+  const allowedStatus = "confirmed";
   const allowedKind = kind && ["individual", "group"].includes(kind) ? kind : null;
   const allowedPayment = payment && ["unpaid", "paid", "refund_cancelled"].includes(payment) ? payment : null;
   const rows: ExportRow[] = [];

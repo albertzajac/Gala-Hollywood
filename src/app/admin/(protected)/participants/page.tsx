@@ -34,7 +34,6 @@ function money(cents: number) {
   return new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" }).format(cents / 100);
 }
 
-const statuses: Record<string, string> = { confirmed: "Aktywny", cancelled: "Usunięty" };
 const payments: Record<string, string> = { unpaid: "Nieopłacone", paid: "Opłacone", refund_cancelled: "Zwrot / anulowanie" };
 
 export default async function AdminParticipantsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -42,7 +41,6 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
   if (!session) return null;
   const params = await searchParams;
   const search = value(params, "q").slice(0, 100);
-  const status = ["confirmed", "cancelled"].includes(value(params, "status")) ? value(params, "status") : null;
   const type = ["individual", "group"].includes(value(params, "type")) ? value(params, "type") : null;
   const payment = ["unpaid", "paid", "refund_cancelled"].includes(value(params, "payment")) ? value(params, "payment") : null;
   const missingConsent = value(params, "consent") === "missing";
@@ -52,7 +50,7 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
 
   const { data, error } = await session.supabase.rpc("admin_list_registrations", {
     p_search: search || null,
-    p_status: status,
+    p_status: "confirmed",
     p_registration_type: type,
     p_payment_status: payment,
     p_missing_consent: missingConsent,
@@ -71,7 +69,6 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const query = new URLSearchParams();
   if (search) query.set("q", search);
-  if (status) query.set("status", status);
   if (type) query.set("type", type);
   if (payment) query.set("payment", payment);
   if (missingConsent) query.set("consent", "missing");
@@ -82,13 +79,13 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
   return (
     <div className="admin-page">
       <header className="admin-page-header">
-        <div><p className="admin-kicker">PANEL ORGANIZATORA / 02</p><h1>Lista <em>uczestników.</em></h1><p className="admin-subtitle">{total} aktywnych i historycznych zgłoszeń.</p></div>
+        <div><p className="admin-kicker">PANEL ORGANIZATORA / 02</p><h1>Lista <em>uczestników.</em></h1><p className="admin-subtitle">Aktywne zgłoszenia · {total}</p></div>
         <a className="admin-outline-button" href={exportHref}>EKSPORT CSV ↓</a>
       </header>
 
+      {params.mailWarning === "1" && <p className="admin-notice error" role="alert">Usunięto uczestnika. Nie udało się sprawdzić oczekujących e-maili. Sprawdź Centrum wiadomości.</p>}
       <form className="participant-filters" action="/admin/participants" method="get">
         <label>Szukaj<input name="q" defaultValue={search} placeholder="Imię, nazwisko, e-mail, grupa…" /></label>
-        <label>Status zapisu<select name="status" defaultValue={status ?? ""}><option value="">Wszystkie</option><option value="confirmed">Aktywny</option><option value="cancelled">Usunięty</option></select></label>
         <label>Rodzaj<select name="type" defaultValue={type ?? ""}><option value="">Wszystkie</option><option value="individual">Indywidualny</option><option value="group">Grupowy</option></select></label>
         <label>Płatność<select name="payment" defaultValue={payment ?? ""}><option value="">Wszystkie</option><option value="unpaid">Nieopłacone</option><option value="paid">Opłacone</option><option value="refund_cancelled">Zwrot / anulowanie</option></select></label>
         <label className="filter-checkbox"><input type="checkbox" name="consent" value="missing" defaultChecked={missingConsent} />Brak dokumentu zgody małoletniego</label>
@@ -100,7 +97,7 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
       {pledgeError && <p className="admin-notice error">Nie udało się odczytać deklaracji dostarczenia zgody.</p>}
       {error ? <div className="admin-notice error">Nie udało się pobrać listy uczestników.</div> : <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>RODZAJ / GRUPA</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>STATUS</th><th>DATA</th></tr></thead>
+          <thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>RODZAJ / GRUPA</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>DATA</th></tr></thead>
           <tbody>{rows.map((row) => <tr key={row.registration_id}>
             <td><Link className="participant-name" href={`/admin/participants/${row.registration_id}`}>{row.first_name} {row.last_name}</Link><small>{row.email}</small></td>
             <td>{row.parish_name}<small>{row.age} lat</small></td>
@@ -108,7 +105,6 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
             <td>{money(row.amount_due_cents)}<small>Wpłacono {money(row.amount_paid_cents)}</small></td>
             <td><span className={`status-pill ${row.payment_status}`}>{payments[row.payment_status] ?? row.payment_status}</span></td>
             <td>{row.age >= 18 ? "—" : row.has_minor_document ? <span className="status-ok">Przesłana</span> : pledgedIds.has(row.registration_id) ? <span>Do dostarczenia na miejscu</span> : <span className="status-missing">Brak</span>}</td>
-            <td><span className={`status-pill ${row.registration_status}`}>{statuses[row.registration_status] ?? row.registration_status}</span></td>
             <td>{new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", year: "numeric" }).format(new Date(row.registered_at))}</td>
           </tr>)}</tbody>
         </table>

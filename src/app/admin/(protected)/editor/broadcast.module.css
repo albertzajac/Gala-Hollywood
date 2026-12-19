@@ -1,0 +1,27 @@
+.dialog {
+  margin: auto;
+  padding: clamp(18px, 4vw, 32px);
+  width: min(94vw, 540px);
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid #ac906e;
+  color: #302721;
+  background: #f5eee3;
+  font: 15px/1.5 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.dialog::backdrop { background: #160e0dcc; }
+.dialog h2 { margin: 10px 0; font: 400 clamp(24px, 4vw, 32px)/1.15 Georgia, serif; }
+.dialog p { margin: 8px 0; }
+.message {
+  margin: 18px 0;
+  padding: 14px;
+  max-height: 26dvh;
+  overflow: auto;
+  border-left: 3px solid #977144;
+  background: #fffbf5;
+  white-space: pre-wrap;
+}
+.dialog .check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 600; }
+.dialog .check input { flex: 0 0 20px; width: 20px; height: 20px; accent-color: #6a202a; }
+.dialog button:disabled { opacity: .48; cursor: not-allowed; }

@@ -77,7 +77,7 @@ export function ParticipantActions({ registrationId, participant, payment, group
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Nie udało się usunąć uczestnika.");
-      router.replace("/admin/participants"); router.refresh();
+      router.replace(body.mailWarning ? "/admin/participants?mailWarning=1" : "/admin/participants"); router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Nie udało się usunąć uczestnika."); setPending(false); }
   }
 
@@ -108,7 +108,7 @@ export function ParticipantActions({ registrationId, participant, payment, group
 
       <section className="admin-edit-card admin-danger-card">
         <p className="admin-kicker">OPERACJA ADMINISTRATORA</p><h2>Usuń zgłoszenie</h2>
-        <p>Zapis pozostanie w historii jako anulowany. Zwolnione miejsce będzie ponownie dostępne.</p>
+        <p>Uczestnik zniknie z listy, eksportu CSV i kolejnych wysyłek do wszystkich. Miejsce się zwolni. Historia zgłoszenia pozostanie w bazie.</p>
         {hasDocument && <button className="admin-outline-button" type="button" disabled={pending} onClick={downloadConsent}>POBIERZ ZGODĘ ↗</button>}
         <button className="admin-danger-button" type="button" disabled={pending} onClick={() => { setShowDelete(true); setError(""); }}>USUŃ UCZESTNIKA</button>
       </section>
