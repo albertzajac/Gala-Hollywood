@@ -35,6 +35,8 @@ const labels: Record<string, string> = {
   countdownMinutes: "Minuty", countdownSeconds: "Sekundy",
   gameCoins: "Etykieta monet", gameLevel: "Etykieta poziomu", gameBest: "Etykieta rekordu",
   gamePause: "Przycisk pauzy", gameRewards: "Opis punktacji gry",
+  gameFlight: "Nazwa efektu lotu", gameShield: "Nazwa tarczy", gameMagnet: "Nazwa magnesu",
+  gameSlow: "Nazwa spowolnienia", gameDouble: "Nazwa podwójnych punktów", gamePowerHelp: "Opis kolorowych monet",
 };
 const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"],
   ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"],

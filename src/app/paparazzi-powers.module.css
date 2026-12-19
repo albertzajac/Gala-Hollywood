@@ -1,0 +1,19 @@
+.powers {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  background: #211823;
+}
+.powers span {
+  padding: 5px 10px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  font: 600 12px/1.3 Arial, sans-serif;
+}
+.blue { color: #91dbff; }
+.shield { color: #d3a6ff; }
+.magnet { color: #86edbe; }
+.slow { color: #ffa5d1; }
+.double { color: #ffba82; }

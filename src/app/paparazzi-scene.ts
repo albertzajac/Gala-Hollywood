@@ -1,15 +1,20 @@
-export type RunnerObject = { lane: number; depth: number; kind: "camera" | "coin"; checked?: boolean };
+export type CoinKind = "coin" | "blue" | "shield" | "magnet" | "slow" | "double";
+export type RunnerObject = { lane: number; depth: number; kind: "camera" | CoinKind; checked?: boolean };
 export type RunnerWorld = {
   lane: number; jump: number; elapsed: number; next: number; objects: RunnerObject[];
   coins: number; passed: number; level: number; pickup: number;
+  flight: number; shield: number; magnet: number; slow: number; double: number; grace: number;
+  blueSpawned: boolean; bonus: number; effect: CoinKind | null; effectTime: number;
 };
 
 export const freshWorld = (): RunnerWorld => ({
   lane: 1, jump: 0, elapsed: 0, next: 1.1, coins: 0, passed: 0, level: 1, pickup: 0,
+  flight: 0, shield: 0, magnet: 0, slow: 0, double: 0, grace: 0,
+  blueSpawned: false, bonus: 0, effect: null, effectTime: 0,
   objects: [{ lane: 0, depth: 0.3, kind: "camera" }, { lane: 1, depth: 0.05, kind: "coin" }],
 });
 
-export const runnerScore = (w: RunnerWorld) => Math.floor(w.elapsed * 5) + w.coins * 25 + w.passed * 10;
+export const runnerScore = (w: RunnerWorld) => Math.floor(w.elapsed * 5) + w.coins * 25 + w.passed * 10 + w.bonus;
 const laneX = (lane: number, d: number) => 360 + (lane - 1) * (37 + 157 * d);
 const floorY = (d: number) => 64 + 180 * d * d;
 
@@ -38,6 +43,73 @@ function drawCoin(c: CanvasRenderingContext2D, t: number) {
   c.beginPath(); c.ellipse(-1, -1, width-2, 10.5, 0, 0, Math.PI*2); c.fillStyle = "#f4ce70"; c.fill();
   star(c, -1, -1, 6, "#a66429"); c.restore();
   star(c, 13, -35, 3 + Math.sin(t*5)*1.5, "#fff3c9");
+}
+
+function drawPowerCoin(c: CanvasRenderingContext2D, kind: Exclude<CoinKind, "coin">, t: number) {
+  const colors = {
+    blue: ["#38adff", "#b8ecff"], shield: ["#ab68ef", "#ead2ff"],
+    magnet: ["#2bc791", "#b6ffe2"], slow: ["#ff63ac", "#ffd0e8"], double: ["#ff793b", "#ffe29b"],
+  };
+  const [base, light] = colors[kind];
+  const glow = c.createRadialGradient(0,-23,2,0,-23,25);
+  glow.addColorStop(0,base+"aa"); glow.addColorStop(1,base+"00");
+  circle(c,0,-23,25,glow);
+  c.save(); c.translate(0,-23);
+  c.beginPath(); c.ellipse(0,0,10 + Math.abs(Math.cos(t*3))*3,14,0,0,Math.PI*2);
+  c.fillStyle=base; c.fill(); c.strokeStyle=light; c.lineWidth=1.5; c.stroke();
+  if (kind === "blue") polygon(c,[[-8,3],[-1,-6],[0,-1],[8,-7],[3,5],[-2,7]],light);
+  if (kind === "shield") polygon(c,[[-7,-6],[0,-9],[7,-6],[6,2],[0,9],[-6,2]],light);
+  if (kind === "magnet") {
+    c.beginPath(); c.arc(0,0,5,0,Math.PI); c.strokeStyle=light; c.lineWidth=3; c.stroke();
+    line(c,-5,0,-5,-6,light,3); line(c,5,0,5,-6,light,3);
+  }
+  if (kind === "slow") {
+    circle(c,0,0,8,light); line(c,0,-5,0,0,base,2); line(c,0,0,4,3,base,2);
+  }
+  if (kind === "double") star(c,0,0,8,light);
+  c.restore(); star(c,14,-37,3,light);
+}
+
+function drawHelicopter(c: CanvasRenderingContext2D, t: number) {
+  line(c,-19,-15,13,-15,"#26394e",2);
+  polygon(c,[[-20,-30],[-34,-38],[-38,-35],[-24,-23],[-12,-20],[14,-20],[23,-27],[19,-35],[5,-40],[-13,-38]],"#364e68");
+  polygon(c,[[2,-37],[13,-36],[20,-29],[4,-29]],"#9de1f1");
+  line(c,-3,-40,-3,-46,"#28384a",3);
+  const rotor=27*Math.cos(t*34);
+  line(c,-3-rotor,-46,-3+rotor,-46,"#26394e",2.5);
+  circle(c,-3,-46,2,"#d1e4ee"); circle(c,-22,-28,2,"#ff6c77");
+}
+
+function drawAirScene(c: CanvasRenderingContext2D, w: RunnerWorld) {
+  const sky=c.createLinearGradient(0,0,0,260);
+  sky.addColorStop(0,"#102d50"); sky.addColorStop(.55,"#347ca3"); sky.addColorStop(1,"#e4b7a0");
+  c.fillStyle=sky; c.fillRect(0,0,720,260);
+  circle(c,600,39,19,"#ffe5ae");
+  for(let i=0;i<32;i++) circle(c,(i*83+11)%760-20,12+(i*29%92),1,"#c6ebff");
+  for(let i=0;i<12;i++) {
+    const x=((i*103+w.elapsed*20)%850)-65, y=28+(i*37%155);
+    c.fillStyle="#d6edff44"; c.beginPath(); c.ellipse(x,y,30+i%3*9,6,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(x-9,y-4,17,6,0,0,Math.PI*2); c.fill();
+  }
+  for(let i=0;i<45;i++) {
+    const x=i*18, h=10+i*17%33;
+    c.fillStyle=i%2?"#415372":"#394967"; c.fillRect(x,260-h,17,h);
+    c.fillStyle="#e9b995"; c.fillRect(x+4,264-h,2,3);
+  }
+  for (const o of [...w.objects].sort((a,b)=>a.depth-b.depth)) {
+    const d=o.depth, scale=.28+d*.83;
+    c.save(); c.translate(laneX(o.lane,d),floorY(d)-78); c.scale(scale,scale);
+    if(o.kind==="camera") drawHelicopter(c,w.elapsed+o.lane);
+    else if(o.kind==="coin") drawCoin(c,w.elapsed);
+    else drawPowerCoin(c,o.kind,w.elapsed);
+    c.restore();
+  }
+  c.save(); c.translate(0,-78+Math.sin(w.elapsed*5)*3);
+  const x=laneX(w.lane,.94);
+  for(const side of [-1,1]) {
+    polygon(c,[[x+side*7,219],[x+side*12,217],[x+side*10,240+Math.sin(w.elapsed*30)*5]],"#68d9ff");
+  }
+  drawRunner(c,w); c.restore();
 }
 
 function drawCamera(c: CanvasRenderingContext2D, t: number) {
@@ -77,6 +149,7 @@ function drawRunner(c: CanvasRenderingContext2D, w: RunnerWorld) {
 
 export function drawRunnerScene(c: CanvasRenderingContext2D, w: RunnerWorld) {
   c.setTransform(c.canvas.width/720, 0, 0, c.canvas.height/260, 0, 0);
+  if (w.flight > 0) { drawAirScene(c,w); return; }
   const sky = c.createLinearGradient(0,0,0,260);
   sky.addColorStop(0,"#181326"); sky.addColorStop(.28,"#663b51"); sky.addColorStop(.55,"#a16a60"); sky.addColorStop(1,"#25141e");
   c.fillStyle = sky; c.fillRect(0,0,720,260);
@@ -118,9 +191,15 @@ export function drawRunnerScene(c: CanvasRenderingContext2D, w: RunnerWorld) {
   for(const o of [...w.objects].sort((a,b)=>a.depth-b.depth)) {
     const d=o.depth, scale=.28+d*.83;
     c.save(); c.translate(laneX(o.lane,d),floorY(d)); c.scale(scale,scale);
-    if(o.kind==="coin") drawCoin(c,w.elapsed+o.lane); else drawCamera(c,w.elapsed+o.lane);
+    if(o.kind==="coin") drawCoin(c,w.elapsed+o.lane);
+    else if(o.kind==="camera") drawCamera(c,w.elapsed+o.lane);
+    else drawPowerCoin(c,o.kind,w.elapsed+o.lane);
     c.restore();
   }
   drawRunner(c,w);
+  if(w.shield>0) {
+    c.beginPath(); c.ellipse(laneX(w.lane,.94),197,27,39,0,0,Math.PI*2);
+    c.strokeStyle="#c58bffbb"; c.lineWidth=2; c.stroke();
+  }
   if(w.pickup>0) star(c,laneX(w.lane,.94)+20,177-w.pickup*35,8*w.pickup,"#ffe29a");
 }

@@ -11,6 +11,8 @@ export const defaultCopy = {
   gameOver: "Koniec rundy", gameLeft: "W lewo", gameJump: "Skok", gameRight: "W prawo",
   gameKicker: "CHWILA ODPOCZYNKU", gameResume: "Wznów grę",
   gameCoins: "Monety", gameLevel: "Poziom", gameBest: "Rekord", gamePause: "Pauza",
+  gameFlight: "Lot", gameShield: "Tarcza", gameMagnet: "Magnes", gameSlow: "Spowolnienie", gameDouble: "Podwójne punkty",
+  gamePowerHelp: "Od 10. poziomu niebieska moneta daje 8 sekund lotu nad miastem. Omijaj helikoptery zmianą pasa. Fioletowa moneta daje tarczę, zielona przyciąga pobliskie monety, różowa spowalnia grę, a pomarańczowa podwaja punkty za monety i przeszkody.",
   gameRewards: "Zbieraj złote monety za 25 punktów. Unikaj aparatów za 10 punktów. Tempo rośnie wraz z poziomem. Rekord zapisuje się na tym urządzeniu.",
   countdownKicker: "ODLICZANIE", countdownDays: "dni", countdownHours: "godz.", countdownMinutes: "min", countdownSeconds: "sek",
   pageText000: "Strona główna",
