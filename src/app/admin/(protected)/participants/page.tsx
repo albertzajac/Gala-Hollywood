@@ -26,6 +26,12 @@ type RegistrationRow = {
   total_count: number;
 };
 
+type ParticipantDetails = {
+  id: string;
+  minor_consent_on_site_at: string | null;
+  participant: { favorite_color_name: string | null; favorite_color_hex: string | null } | null;
+};
+
 function value(params: Record<string, string | string[] | undefined>, key: string) {
   const found = params[key];
   return typeof found === "string" ? found : "";
@@ -62,10 +68,12 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
     p_offset: (currentPage - 1) * PAGE_SIZE,
   });
   const rows = (data ?? []) as RegistrationRow[];
-  const { data: pledged, error: pledgeError } = rows.length ? await session.supabase.from("registrations")
-    .select("id").in("id", rows.map(row => row.registration_id)).not("minor_consent_on_site_at", "is", null)
+  const { data: details, error: detailsError } = rows.length ? await session.supabase.from("registrations")
+    .select("id,minor_consent_on_site_at,participant:participants(favorite_color_name,favorite_color_hex)")
+    .in("id", rows.map(row => row.registration_id))
     : { data: [], error: null };
-  const pledgedIds = new Set((pledged ?? []).map(row => row.id as string));
+  const participantDetails = new Map((details as unknown as ParticipantDetails[] ?? []).map(row => [row.id, row]));
+  const pledgedIds = new Set([...participantDetails.values()].filter(row => row.minor_consent_on_site_at).map(row => row.id));
   const total = Number(rows[0]?.total_count ?? 0);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const query = new URLSearchParams();
@@ -95,13 +103,19 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
         <button className="admin-primary-button" type="submit">FILTRUJ <span>↗</span></button>
       </form>
 
-      {pledgeError && <p className="admin-notice error">Nie udało się odczytać deklaracji dostarczenia zgody.</p>}
+      {detailsError && <p className="admin-notice error">Nie udało się odczytać kolorów lub deklaracji dostarczenia zgody.</p>}
       {error ? <div className="admin-notice error">Nie udało się pobrać listy uczestników.</div> : <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>RODZAJ / GRUPA</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>DATA</th></tr></thead>
+          <thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>ULUBIONY KOLOR</th><th>RODZAJ / GRUPA</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>DATA</th></tr></thead>
           <tbody>{rows.map((row) => <tr key={row.registration_id} className={row.payment_status === "paid" ? "participant-paid" : undefined}>
             <td><Link className="participant-name" href={`/admin/participants/${row.registration_id}`}>{row.first_name} {row.last_name}</Link><small>{row.email}</small></td>
             <td>{row.parish_name}<small>{row.age} lat</small></td>
+            <td>{participantDetails.get(row.registration_id)?.participant?.favorite_color_name
+              ? <span className="participant-favorite-color">
+                  {/^#[0-9a-f]{6}$/i.test(participantDetails.get(row.registration_id)?.participant?.favorite_color_hex ?? "") &&
+                    <span className="favorite-color-swatch" aria-hidden="true" style={{ backgroundColor: participantDetails.get(row.registration_id)?.participant?.favorite_color_hex ?? undefined }} />}
+                  {participantDetails.get(row.registration_id)?.participant?.favorite_color_name}
+                </span> : "—"}</td>
             <td>{row.registration_type === "group" ? "Grupowy" : "Indywidualny"}<small>{row.group_name ?? "—"}</small></td>
             <td>{money(row.amount_due_cents)}<small>Wpłacono {money(row.amount_paid_cents)}</small></td>
             <td><span className={`status-pill ${row.payment_status}`}>{payments[row.payment_status] ?? row.payment_status}</span>

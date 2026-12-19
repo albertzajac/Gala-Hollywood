@@ -328,7 +328,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       <section className="registration-panel registration-success" aria-live="polite">
         <p className="eyebrow">{settings.siteCopy?.formText000 ?? "ZAPIS ZOSTAŁ POTWIERDZONY"}</p>
         <h3>{settings.siteCopy?.formText001 ?? "Do zobaczenia"}<br /><em>{settings.siteCopy?.formText002 ?? "na czerwonym dywanie."}</em></h3>
-        <p>{settings.siteCopy?.formText003 ?? "Zgłoszenie zostało zapisane. Potwierdzenie e-mail trafiło do kolejki wysyłkowej."}</p>
+        <p>{settings.siteCopy?.formText003 ?? "Zgłoszenie zostało zapisane. Do zobaczenia na gali!"}</p>
         <dl><div><dt>{settings.siteCopy?.formText005 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(result.amountDueCents)}</dd></div></dl>
       </section>
     );
@@ -398,9 +398,11 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <label className="field-label field-wide">{settings.siteCopy?.formText041 ?? "Adres e-mail"}<input className="form-input" type="email" name="email" value={fields.email} onChange={updateField} maxLength={254} autoComplete="email" required /></label>
             <label className="field-label field-wide">{settings.siteCopy?.formText042 ?? "Nazwa parafii"}<input className="form-input" name="parishName" value={fields.parishName} onChange={updateField} maxLength={160} required /></label>
             <label className="field-label field-wide">{settings.siteCopy?.formText073 ?? "Twój ulubiony kolor"}
-              <input className="form-input" name="favoriteColor" value={fields.favoriteColor} onChange={updateField} maxLength={60} placeholder="np. bordowy, butelkowa zieleń" />
-              <span className="field-hint">{settings.siteCopy?.formText074 ?? "Opcjonalnie. Użyjemy koloru w Twoim mailu z potwierdzeniem."}
-                {fields.favoriteColor.trim() && <span className="favorite-color-preview"><span aria-hidden="true" style={{ backgroundColor: resolveFavoriteColor(fields.favoriteColor).hex }} /> {resolveFavoriteColor(fields.favoriteColor).hex}</span>}
+              <span className="favorite-color-input">
+                <input className="form-input" name="favoriteColor" value={fields.favoriteColor} onChange={updateField} maxLength={60} placeholder="np. bordowy, butelkowa zieleń" />
+                <span className={`favorite-color-swatch ${resolveFavoriteColor(fields.favoriteColor).recognized ? "" : "empty"}`}
+                  style={resolveFavoriteColor(fields.favoriteColor).recognized ? { backgroundColor: resolveFavoriteColor(fields.favoriteColor).hex } : undefined}
+                  role="img" aria-label="Próbka koloru" />
               </span>
             </label>
             <label className="field-label">{settings.siteCopy?.formText043 ?? "Wiek"}<input className="form-input" type="number" name="age" value={fields.age} onChange={updateField} min={minAge} max={maxAge} step={1} inputMode="numeric" aria-invalid={Boolean(ageError)} aria-describedby="age-range" required />

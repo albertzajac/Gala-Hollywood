@@ -115,7 +115,8 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data, error } = await admin.rpc("register_participant_with_color", {
+    const color = resolveFavoriteColor(input.favoriteColor);
+    const { data, error } = await admin.rpc("register_participant_with_favorite_color", {
       p_idempotency_key: input.idempotencyKey,
       p_registration_type: input.registrationType,
       p_first_name: input.firstName,
@@ -133,7 +134,8 @@ export async function POST(request: Request) {
       p_document_size_bytes: input.document?.sizeBytes ?? null,
       p_document_sha256_hex: documentHash,
       p_consent_on_site: input.consentOnSite,
-      p_favorite_color_hex: resolveFavoriteColor(input.favoriteColor).hex,
+      p_favorite_color_hex: color.recognized ? color.hex : null,
+      p_favorite_color_name: input.favoriteColor || null,
     });
 
     if (error || !data?.registration_id) {
