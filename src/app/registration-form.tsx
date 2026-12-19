@@ -108,11 +108,14 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [communicationsConsent, setCommunicationsConsent] = useState(false);
+  const [consentOnSite, setConsentOnSite] = useState(false);
+  const [onSiteConfirmed, setOnSiteConfirmed] = useState(false);
   const [statementChecks, setStatementChecks] = useState<Record<string, boolean>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<RegistrationResult | null>(null);
   const uploadRef = useRef<XMLHttpRequest | null>(null);
+  const uploadSequence = useRef(0);
 
   const age = fields.age === "" ? null : Number(fields.age);
   const minAge = settings.min_age ?? 1;
@@ -123,6 +126,8 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const termsEnabled = settings.siteCopy?.moduleTerms !== "false";
   const privacyFormEnabled = settings.siteCopy?.modulePrivacyForm !== "false";
   const privacyAcknowledgementEnabled = settings.siteCopy?.modulePrivacyAcknowledgement !== "false";
+  const communicationsEnabled = settings.siteCopy?.moduleCommunicationsConsent !== "false";
+  const onSiteEnabled = settings.siteCopy?.moduleMinorConsentOnSite !== "false";
   const needsDocument = Boolean(age !== null && age < 18 && settings.minor_document_required);
   const previewMatches = Boolean(preview && normalizeGroupName(preview.display_name) === normalizeGroupName(groupName));
   const requiredStatements = useMemo(
@@ -163,7 +168,10 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
 
   function updateField(event: ChangeEvent<HTMLInputElement>) {
     setFields((current) => ({ ...current, [event.target.name]: event.target.value }));
-    if (event.target.name === "age" && Number(event.target.value) >= 18) {
+    if (event.target.name === "age" && (event.target.value === "" || Number(event.target.value) >= 18)) {
+      uploadSequence.current += 1;
+      setConsentOnSite(false);
+      setOnSiteConfirmed(false);
       uploadRef.current?.abort();
       setDocument(null);
       setUploadProgress(null);
@@ -187,7 +195,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       setFormError(`Zapisy są dostępne dla osób w wieku ${minAge}–${maxAge} lat.`);
       return;
     }
-    if (currentAge < 18 && settings.minor_document_required && !document) {
+    if (currentAge < 18 && settings.minor_document_required && !document && !(onSiteEnabled && consentOnSite)) {
       setFormError("Prześlij wymaganą zgodę dla osoby niepełnoletniej.");
       return;
     }
@@ -196,6 +204,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   }
 
   async function onFileSelected(event: ChangeEvent<HTMLInputElement>) {
+    const sequence = ++uploadSequence.current;
     const file = event.target.files?.[0];
     setDocument(null);
     setUploadError("");
@@ -222,6 +231,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
         body: JSON.stringify({ age: Number(fields.age), filename: file.name, contentType: file.type, sizeBytes: file.size }),
       });
       const ticketData = await ticketResponse.json();
+      if (sequence !== uploadSequence.current) return;
       if (!ticketResponse.ok) throw new Error(ticketData.error ?? "Nie udało się przygotować przesyłania pliku.");
       const ticket = ticketData as UploadTicket;
       await new Promise<void>((resolve, reject) => {
@@ -248,9 +258,11 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
         upload.send(file);
       });
 
+      if (sequence !== uploadSequence.current) return;
       setDocument({ path: ticket.path, filename: file.name.trim().replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 180), contentType: file.type, sizeBytes: file.size });
       setUploadProgress(100);
     } catch (error) {
+      if (sequence !== uploadSequence.current) return;
       setUploadProgress(null);
       setUploadError(error instanceof Error ? error.message : "Nie udało się przesłać dokumentu.");
     }
@@ -271,7 +283,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       setFormError("Sprawdź dostępność miejsc w grupie.");
       return;
     }
-    if (needsDocument && !document) {
+    if (needsDocument && !document && !(onSiteEnabled && consentOnSite && onSiteConfirmed)) {
       setFormError("Dołącz wymaganą zgodę dla osoby niepełnoletniej.");
       return;
     }
@@ -286,7 +298,8 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       groupName: registrationType === "group" ? groupName.trim().normalize("NFC") : null,
       termsAccepted: termsEnabled && termsAccepted,
       privacyNoticeAcknowledged: privacyAcknowledgementEnabled && privacyAcknowledged,
-      communicationsConsent,
+      communicationsConsent: communicationsEnabled && communicationsConsent,
+      consentOnSite: needsDocument && onSiteEnabled && consentOnSite && onSiteConfirmed,
       document,
     };
     const fingerprint = requestFingerprint(data);
@@ -390,6 +403,18 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
           {needsDocument && <div className="minor-upload">
             <p className="form-question">{settings.siteCopy?.formText044 ?? "Zgoda dla osoby niepełnoletniej"}</p>
             <p className="field-hint">{settings.guardian_consent_text || "Dołącz zgodę wymaganą przez organizatora."}</p>
+            {onSiteEnabled && <label className="consent-check">
+              <input type="checkbox" checked={consentOnSite} onChange={(event) => {
+                if (event.target.checked) {
+                  uploadSequence.current += 1;
+                  uploadRef.current?.abort();
+                  setDocument(null); setUploadProgress(null); setUploadError("");
+                }
+                setConsentOnSite(event.target.checked); setOnSiteConfirmed(false); setFormError("");
+              }} />
+              <span>{settings.siteCopy?.formText071 ?? "Dostarczę zgodę opiekuna na miejscu."}</span>
+            </label>}
+            {!consentOnSite && <>
             <label className="upload-button">{uploadProgress === null ? "WYBIERZ DOKUMENT" : uploadProgress < 100 ? "PRZESYŁANIE…" : "DOKUMENT PRZESŁANY ✓"}
               <input type="file" accept={settings.allowed_document_mime_types.join(",")} onChange={onFileSelected} disabled={uploadProgress !== null && uploadProgress < 100} />
             </label>
@@ -397,6 +422,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             {document && <p className="upload-success">{document.filename}{" "}{settings.siteCopy?.formText046 ?? "— dokument przesłany i oczekuje na weryfikację."}</p>}
             {uploadError && <p className="form-error" role="alert">{uploadError}</p>}
             <p className="field-hint">{settings.siteCopy?.formText047 ?? "PDF, JPG lub PNG · maks."}{" "}{(settings.max_document_size_bytes / 1048576).toLocaleString("pl-PL")}{" "}{settings.siteCopy?.formText048 ?? "MB · plik będzie dostępny wyłącznie administratorowi."}</p>
+            </>}
           </div>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
           <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep(registrationType === "group" ? "group" : "type")}>{settings.siteCopy?.formText049 ?? "← WSTECZ"}</button><button type="button" className="form-next" disabled={!ageValid} onClick={continueFromDetails}>{settings.siteCopy?.formText050 ?? "PODSUMOWANIE"}{" "}<span>{settings.siteCopy?.formText051 ?? "→"}</span></button></div>
@@ -414,7 +440,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <div><dt>{settings.siteCopy?.formText058 ?? "RODZAJ ZAPISU"}</dt><dd>{registrationType === "group" ? "Grupowy" : "Indywidualny"}</dd></div>
             {registrationType === "group" && <div><dt>{settings.siteCopy?.formText059 ?? "GRUPA"}</dt><dd>{preview?.display_name ?? groupName}</dd></div>}
             <div><dt>{settings.siteCopy?.formText060 ?? "KWOTA NALEŻNA"}</dt><dd>{formatPrice(estimatedPrice)}{predictedDiscount ? <small>{" "}{settings.siteCopy?.formText061 ?? "z uwzględnioną zniżką grupową"}</small> : null}</dd></div>
-            {needsDocument && <div><dt>{settings.siteCopy?.formText062 ?? "ZGODA"}</dt><dd>{document ? `Przesłana: ${document.filename}` : "Brak wymaganego dokumentu"}</dd></div>}
+            {needsDocument && <div><dt>{settings.siteCopy?.formText062 ?? "ZGODA"}</dt><dd>{consentOnSite ? "Do dostarczenia na miejscu" : document ? `Przesłana: ${document.filename}` : "Brak wymaganego dokumentu"}</dd></div>}
           </dl>
 
           <div className="consent-list">
@@ -426,11 +452,15 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
               const key = statement.id ?? `statement-${index}`;
               return <label className="consent-check" key={key}><input type="checkbox" checked={statementChecks[key] === true} onChange={(event) => setStatementChecks((current) => ({ ...current, [key]: event.target.checked }))} /><span>{statement.text}</span></label>;
             })}
-            <label className="consent-check optional"><input type="checkbox" checked={communicationsConsent} onChange={(event) => setCommunicationsConsent(event.target.checked)} /><span>{settings.siteCopy?.formText067 ?? "Chcę otrzymywać dodatkowe wiadomości organizacyjne."}</span></label>
+            {needsDocument && onSiteEnabled && consentOnSite && <label className="consent-check">
+              <input type="checkbox" checked={onSiteConfirmed} onChange={(event) => setOnSiteConfirmed(event.target.checked)} />
+              <span>{settings.siteCopy?.formText072 ?? "Wezmę zgodę na bal."}</span>
+            </label>}
+            {communicationsEnabled && <label className="consent-check optional"><input type="checkbox" checked={communicationsConsent} onChange={(event) => setCommunicationsConsent(event.target.checked)} /><span>{settings.siteCopy?.formText067 ?? "Chcę otrzymywać dodatkowe wiadomości organizacyjne."}</span></label>}
           </div>
 
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <div className="form-actions"><button type="button" className="form-back" disabled={submitting} onClick={() => setStep("details")}>{settings.siteCopy?.formText068 ?? "← WRÓĆ DO DANYCH"}</button><button type="button" className="form-submit" disabled={submitting} onClick={submitRegistration}>{submitting ? "ZAPISYWANIE…" : "ZAPISZ SIĘ"}<span>{submitting ? "…" : "↗"}</span></button></div>
+          <div className="form-actions"><button type="button" className="form-back" disabled={submitting} onClick={() => setStep("details")}>{settings.siteCopy?.formText068 ?? "← WRÓĆ DO DANYCH"}</button><button type="button" className="form-submit" disabled={submitting || (needsDocument && consentOnSite && !onSiteConfirmed)} onClick={submitRegistration}>{submitting ? "ZAPISYWANIE…" : "ZAPISZ SIĘ"}<span>{submitting ? "…" : "↗"}</span></button></div>
           <p className="privacy-footnote">{settings.siteCopy?.formText069 ?? "Dane uczestnika i dokument zgody są widoczne wyłącznie dla uprawnionego administratora wydarzenia."}</p>
         </div>
       )}

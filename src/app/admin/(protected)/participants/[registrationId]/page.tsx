@@ -15,6 +15,7 @@ type RegistrationRecord = {
   id: string; status: string; registration_type: string; group_id: string | null; base_price_cents: number; discount_cents: number;
   amount_due_cents: number; amount_paid_cents: number; refunded_cents: number; payment_status: "unpaid" | "paid" | "refund_cancelled";
   created_at: string; terms_text_snapshot: string; privacy_text_snapshot: string; cancellation_note: string | null;
+  minor_consent_on_site_at: string | null;
   participant: ParticipantRecord | ParticipantRecord[]; group: GroupRecord | GroupRecord[] | null; document: DocumentRecord | DocumentRecord[] | null;
 };
 
@@ -25,7 +26,7 @@ export default async function ParticipantDetailsPage({ params }: Context) {
   if (!session) return null;
   const { data, error } = await session.supabase.from("registrations").select(`
     id,status,registration_type,group_id,base_price_cents,discount_cents,amount_due_cents,amount_paid_cents,refunded_cents,
-    payment_status,created_at,terms_text_snapshot,privacy_text_snapshot,cancellation_note,
+    payment_status,created_at,terms_text_snapshot,privacy_text_snapshot,cancellation_note,minor_consent_on_site_at,
     participant:participants!inner(id,first_name,last_name,email,parish_name,age),
     group:groups(id,display_name),
     document:minor_documents(id,original_filename,content_type,file_size_bytes)
@@ -50,7 +51,7 @@ export default async function ParticipantDetailsPage({ params }: Context) {
         <article><span>WIEK</span><strong>{participant.age} lat</strong></article>
         <article><span>GRUPA</span><strong>{group?.display_name ?? "—"}</strong></article>
         <article><span>STATUS</span><strong>{row.status === "confirmed" ? "Aktywny" : "Usunięty"}</strong></article>
-        <article><span>ZGODA</span><strong>{document ? `Przesłana · ${document.original_filename}` : participant.age < 18 ? "Brak" : "Nie dotyczy"}</strong></article>
+        <article><span>ZGODA</span><strong>{document ? `Przesłana · ${document.original_filename}` : participant.age < 18 ? row.minor_consent_on_site_at ? "Do dostarczenia na miejscu" : "Brak" : "Nie dotyczy"}</strong></article>
       </div>
 
       {row.cancellation_note && <div className="admin-notice">Notatka przy usunięciu: {row.cancellation_note}</div>}

@@ -22,6 +22,7 @@ function errorResponse(message: string, status: number) {
 
 function mapDatabaseError(message: string) {
   if (message.includes("AGE_NOT_ALLOWED")) return { message: "Wiek uczestnika jest poza zakresem dopuszczonym przez organizatora.", status: 400 };
+  if (message.includes("INVALID_CONSENT_CHOICE")) return { message: "Sprawdź sposób dostarczenia zgody opiekuna.", status: 400 };
   if (message.includes("GROUP_FULL")) return { message: "Ta grupa osiągnęła maksymalną liczbę uczestników. Wpisz inną nazwę grupy, aby kontynuować.", status: 409 };
   if (message.includes("REGISTRATIONS_CLOSED")) return { message: "Zapisy są obecnie zamknięte.", status: 409 };
   if (message.includes("GROUP_REGISTRATIONS_DISABLED")) return { message: "Zapisy grupowe są obecnie wyłączone.", status: 409 };
@@ -130,6 +131,7 @@ export async function POST(request: Request) {
       p_document_mime_type: input.document?.contentType ?? null,
       p_document_size_bytes: input.document?.sizeBytes ?? null,
       p_document_sha256_hex: documentHash,
+      p_consent_on_site: input.consentOnSite,
     });
 
     if (error || !data?.registration_id) {

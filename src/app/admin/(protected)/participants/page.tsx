@@ -63,6 +63,10 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
     p_offset: (currentPage - 1) * PAGE_SIZE,
   });
   const rows = (data ?? []) as RegistrationRow[];
+  const { data: pledged, error: pledgeError } = rows.length ? await session.supabase.from("registrations")
+    .select("id").in("id", rows.map(row => row.registration_id)).not("minor_consent_on_site_at", "is", null)
+    : { data: [], error: null };
+  const pledgedIds = new Set((pledged ?? []).map(row => row.id as string));
   const total = Number(rows[0]?.total_count ?? 0);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const query = new URLSearchParams();
@@ -87,12 +91,13 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
         <label>Status zapisu<select name="status" defaultValue={status ?? ""}><option value="">Wszystkie</option><option value="confirmed">Aktywny</option><option value="cancelled">Usunięty</option></select></label>
         <label>Rodzaj<select name="type" defaultValue={type ?? ""}><option value="">Wszystkie</option><option value="individual">Indywidualny</option><option value="group">Grupowy</option></select></label>
         <label>Płatność<select name="payment" defaultValue={payment ?? ""}><option value="">Wszystkie</option><option value="unpaid">Nieopłacone</option><option value="paid">Opłacone</option><option value="refund_cancelled">Zwrot / anulowanie</option></select></label>
-        <label className="filter-checkbox"><input type="checkbox" name="consent" value="missing" defaultChecked={missingConsent} />Brak zgody małoletniego</label>
+        <label className="filter-checkbox"><input type="checkbox" name="consent" value="missing" defaultChecked={missingConsent} />Brak dokumentu zgody małoletniego</label>
         <label>Sortuj<select name="sort" defaultValue={sort}><option value="created_at">Data zapisu</option><option value="name">Nazwisko</option><option value="amount_due">Kwota należna</option></select></label>
         <label>Kierunek<select name="direction" defaultValue={direction}><option value="desc">Malejąco</option><option value="asc">Rosnąco</option></select></label>
         <button className="admin-primary-button" type="submit">FILTRUJ <span>↗</span></button>
       </form>
 
+      {pledgeError && <p className="admin-notice error">Nie udało się odczytać deklaracji dostarczenia zgody.</p>}
       {error ? <div className="admin-notice error">Nie udało się pobrać listy uczestników.</div> : <div className="admin-table-wrap">
         <table className="admin-table">
           <thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>RODZAJ / GRUPA</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>STATUS</th><th>DATA</th></tr></thead>
@@ -102,7 +107,7 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
             <td>{row.registration_type === "group" ? "Grupowy" : "Indywidualny"}<small>{row.group_name ?? "—"}</small></td>
             <td>{money(row.amount_due_cents)}<small>Wpłacono {money(row.amount_paid_cents)}</small></td>
             <td><span className={`status-pill ${row.payment_status}`}>{payments[row.payment_status] ?? row.payment_status}</span></td>
-            <td>{row.age >= 18 ? "—" : row.has_minor_document ? <span className="status-ok">Przesłana</span> : <span className="status-missing">Brak</span>}</td>
+            <td>{row.age >= 18 ? "—" : row.has_minor_document ? <span className="status-ok">Przesłana</span> : pledgedIds.has(row.registration_id) ? <span>Do dostarczenia na miejscu</span> : <span className="status-missing">Brak</span>}</td>
             <td><span className={`status-pill ${row.registration_status}`}>{statuses[row.registration_status] ?? row.registration_status}</span></td>
             <td>{new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", year: "numeric" }).format(new Date(row.registered_at))}</td>
           </tr>)}</tbody>

@@ -26,6 +26,10 @@ export default async function GroupDetailsPage({ params, searchParams }: Context
   const group = ((groups ?? []) as GroupRow[]).find((row) => row.group_id === groupId);
   if (!group || groupError) notFound();
   const memberRows = (members ?? []) as RegistrationRow[];
+  const { data: pledged, error: pledgeError } = memberRows.length ? await session.supabase.from("registrations")
+    .select("id").in("id", memberRows.map(row => row.registration_id)).not("minor_consent_on_site_at", "is", null)
+    : { data: [], error: null };
+  const pledgedIds = new Set((pledged ?? []).map(row => row.id as string));
   const total = Number(memberRows[0]?.total_count ?? group.active_count);
   const pageCount = Math.max(1, Math.ceil(total / 100));
   const events = (history ?? []) as DiscountEvent[];
@@ -42,9 +46,10 @@ export default async function GroupDetailsPage({ params, searchParams }: Context
       </section>
 
       <section className="group-detail-section"><div className="admin-section-heading"><div><p className="admin-kicker">CZŁONKOWIE GRUPY</p><h2>Aktywne zgłoszenia</h2></div><Link className="admin-outline-button" href={`/admin/participants?type=group&q=${encodeURIComponent(group.group_name)}`}>WSZYSCY UCZESTNICY ↗</Link></div>
+        {pledgeError && <p className="admin-notice error">Nie udało się odczytać deklaracji dostarczenia zgody.</p>}
         {membersError ? <div className="admin-notice error">Nie udało się pobrać członków grupy.</div> : <div className="admin-table-wrap">
           <table className="admin-table group-members-table"><thead><tr><th>UCZESTNIK</th><th>PARAFIA / WIEK</th><th>NALEŻNOŚĆ</th><th>PŁATNOŚĆ</th><th>ZGODA</th><th>ZAPISANO</th></tr></thead><tbody>
-            {memberRows.map((member) => <tr key={member.registration_id}><td><Link className="participant-name" href={`/admin/participants/${member.registration_id}`}>{member.first_name} {member.last_name}</Link><small>{member.email}</small></td><td>{member.parish_name}<small>{member.age} lat</small></td><td>{money(member.amount_due_cents)}</td><td>{member.payment_status === "paid" ? "Opłacone" : member.payment_status === "refund_cancelled" ? "Zwrot" : "Nieopłacone"}</td><td>{member.age >= 18 ? "—" : member.has_minor_document ? "Przesłana" : <span className="status-missing">Brak</span>}</td><td>{new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium" }).format(new Date(member.registered_at))}</td></tr>)}
+            {memberRows.map((member) => <tr key={member.registration_id}><td><Link className="participant-name" href={`/admin/participants/${member.registration_id}`}>{member.first_name} {member.last_name}</Link><small>{member.email}</small></td><td>{member.parish_name}<small>{member.age} lat</small></td><td>{money(member.amount_due_cents)}</td><td>{member.payment_status === "paid" ? "Opłacone" : member.payment_status === "refund_cancelled" ? "Zwrot" : "Nieopłacone"}</td><td>{member.age >= 18 ? "—" : member.has_minor_document ? "Przesłana" : pledgedIds.has(member.registration_id) ? "Do dostarczenia na miejscu" : <span className="status-missing">Brak</span>}</td><td>{new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium" }).format(new Date(member.registered_at))}</td></tr>)}
           </tbody></table>
           {memberRows.length === 0 && <p className="admin-empty-state">W tej grupie nie ma aktywnych uczestników.</p>}
         </div>}

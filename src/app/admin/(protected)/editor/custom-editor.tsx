@@ -36,7 +36,9 @@ const labels: Record<string, string> = {
 const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"],
   ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"],
   ["modulePrivacyForm", "Treść informacji o prywatności w formularzu"],
-  ["modulePrivacyAcknowledgement", "Pole potwierdzenia zapoznania się z informacją o danych"]] as const;
+  ["modulePrivacyAcknowledgement", "Pole potwierdzenia zapoznania się z informacją o danych"],
+  ["moduleCommunicationsConsent", "Pole dodatkowych wiadomości organizacyjnych"],
+  ["moduleMinorConsentOnSite", "Możliwość dostarczenia zgody opiekuna na miejscu"]] as const;
 const mailLabels: Record<string, string> = { subject: "Temat", heading: "Nagłówek", body: "Treść",
   image: "Adres HTTPS grafiki", accent: "Kolor (np. #8c6437)", footer: "Podpis" };
 export function CustomEditor() {

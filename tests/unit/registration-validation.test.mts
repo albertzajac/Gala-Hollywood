@@ -52,6 +52,14 @@ test("requires a document for a minor when the event requires guardian consent",
   assert.throws(() => parseRegistrationInput({ ...baseInput, age: 17 }), /dołącz zgodę/iu);
 });
 
+test("accepts an on-site consent pledge only for a minor without an uploaded document", () => {
+  const document = { path: "staging/22222222-2222-4222-8222-222222222222", filename: "zgoda.pdf", contentType: "application/pdf", sizeBytes: 1234 };
+  assert.equal(parseRegistrationInput({ ...baseInput, age: 17, consentOnSite: true }).consentOnSite, true);
+  assert.throws(() => parseRegistrationInput({ ...baseInput, consentOnSite: true }), InputValidationError);
+  assert.throws(() => parseRegistrationInput({ ...baseInput, age: 17, consentOnSite: true, document }), InputValidationError);
+  assert.throws(() => parseRegistrationInput({ ...baseInput, consentOnSite: "true" }), InputValidationError);
+});
+
 test("accepts a verified-document reference for a minor and allows optional documents when disabled", () => {
   const document = { path: "staging/22222222-2222-4222-8222-222222222222", filename: "zgoda.pdf", contentType: "application/pdf", sizeBytes: 1234 };
   assert.equal(parseRegistrationInput({ ...baseInput, age: 17, document }).document?.path, document.path);

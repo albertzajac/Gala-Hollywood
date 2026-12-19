@@ -10,6 +10,7 @@ export type RegistrationInput = {
   termsAccepted: boolean;
   privacyNoticeAcknowledged: boolean;
   communicationsConsent: boolean;
+  consentOnSite: boolean;
   document: {
     path: string;
     filename: string;
@@ -68,6 +69,9 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
   if (body.communicationsConsent !== undefined && typeof body.communicationsConsent !== "boolean") {
     throw new InputValidationError("Nieprawidłowy wybór zgody na wiadomości.");
   }
+  if (body.consentOnSite !== undefined && typeof body.consentOnSite !== "boolean") {
+    throw new InputValidationError("Nieprawidłowy wybór sposobu dostarczenia zgody.");
+  }
 
   const groupName = body.registrationType === "group"
     ? text(body.groupName, "nazwę grupy", 2, 80).normalize("NFC")
@@ -90,7 +94,9 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
   }
 
   const age = body.age as number;
-  if (age < 18 && minorDocumentRequired && !document) throw new InputValidationError("Do rejestracji osoby niepełnoletniej dołącz zgodę.");
+  const consentOnSite = body.consentOnSite === true;
+  if (consentOnSite && (age >= 18 || document)) throw new InputValidationError("Wybierz jeden sposób dostarczenia zgody dla osoby niepełnoletniej.");
+  if (age < 18 && minorDocumentRequired && !document && !consentOnSite) throw new InputValidationError("Do rejestracji osoby niepełnoletniej dołącz zgodę.");
   if (age >= 18 && document) throw new InputValidationError("Załącznik nie jest wymagany dla osoby pełnoletniej.");
 
   return {
@@ -105,6 +111,7 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
     termsAccepted: body.termsAccepted,
     privacyNoticeAcknowledged: body.privacyNoticeAcknowledged,
     communicationsConsent: body.communicationsConsent === true,
+    consentOnSite,
     document,
   };
 }
