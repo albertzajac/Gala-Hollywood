@@ -357,9 +357,9 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <button type="button" className={`choice-button ${registrationType === "individual" ? "selected" : ""}`} onClick={() => setRegistrationType("individual")}>
               <span><b>{settings.siteCopy?.formText011 ?? "01"}</b><strong>{settings.siteCopy?.formText012 ?? "Zapis indywidualny"}</strong></span><i>{settings.siteCopy?.formText013 ?? "↗"}</i>
             </button>
-            {settings.group_enabled && <button type="button" className={`choice-button ${registrationType === "group" ? "selected" : ""}`} onClick={() => setRegistrationType("group")}>
+            {settings.group_enabled && <div className="choice-group-row"><button type="button" className={`choice-button ${registrationType === "group" ? "selected" : ""}`} onClick={() => setRegistrationType("group")}>
               <span><b>{settings.siteCopy?.formText014 ?? "02"}</b><strong>{settings.siteCopy?.formText015 ?? "Zapis grupowy"}<small>{settings.siteCopy?.formText016 ?? "Zniżka"}{" "}{formatPrice(settings.discount_amount_cents)}{" "}{settings.siteCopy?.formText017 ?? "dla każdej osoby po zebraniu"}{" "}{settings.discount_threshold}{" "}{settings.siteCopy?.formText018 ?? "uczestników."}</small></strong></span><i>{settings.siteCopy?.formText019 ?? "↗"}</i>
-            </button>}
+            </button><a className="group-help-link" href="#groups" aria-label={settings.siteCopy?.groupsTitle ?? "Jak działają zapisy grupowe"} title={settings.siteCopy?.groupsTitle ?? "Jak działają zapisy grupowe"}>?</a></div>}
           </div>
           <div className="form-actions"><span></span><button type="button" className="form-next" disabled={!registrationType} onClick={() => setStep(registrationType === "group" ? "group" : "details")}>{settings.siteCopy?.formText020 ?? "DALEJ"}{" "}<span>{settings.siteCopy?.formText021 ?? "→"}</span></button></div>
         </div>

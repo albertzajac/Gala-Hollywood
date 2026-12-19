@@ -760,3 +760,25 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
   .dresscode-icon { flex-basis: 48px; width: 48px; height: 48px; }
   .dresscode-icon svg { width: 29px; height: 29px; }
 }
+
+/* Full image on small screens and compact event information */
+.hero-art-picture { background: #281d1b; }
+.hero-art-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-art-picture::before { z-index: 1; }
+.hero-meta .hero-meta-item { text-decoration: none; color: inherit; }
+.hero-meta a[href]:hover strong { color: var(--gold-pale); text-decoration: underline; text-underline-offset: 4px; }
+.hero-meta a:focus-visible, .group-help-link:focus-visible { outline: 2px solid #a87d45; outline-offset: 4px; }
+.choice-group-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #c9bcaa; }
+.choice-group-row .choice-button { flex: 1; min-width: 0; border-bottom: 0; }
+.group-help-link { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid #8c6437; border-radius: 50%; color: #6a202a; text-decoration: none; font: 600 18px/1 Georgia, serif; }
+.group-help-link:hover { background: #e9dfd1; }
+.evening-guide { padding-bottom: clamp(12px, 2vw, 28px); }
+.dresscode-section { padding-top: clamp(12px, 2vw, 28px); padding-bottom: clamp(16px, 2.5vw, 34px); }
+.dresscode-icon { flex-basis: 48px; width: 48px; height: 48px; }
+.dresscode-icon svg { width: 28px; height: 28px; }
+.dresscode-section h2 { font-size: clamp(24px, 2.5vw, 36px); margin-bottom: 5px; }
+@media (max-width: 800px) {
+  .hero-art.hero-art-picture { width: 100%; height: auto; min-height: 0; max-height: none; margin: 0; }
+  .hero-art-picture img { position: static; height: auto; object-fit: contain; }
+  .dresscode-section { padding-top: 12px; padding-bottom: 18px; }
+}

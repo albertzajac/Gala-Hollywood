@@ -126,23 +126,24 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
             <a className="text-link" href="#evening">{copy.about} <span>{copy.pageText005}</span></a>
           </div>
           <div className="hero-meta" aria-label={copy.pageText006}>
-            <div className="hero-meta-item">
+            <a className="hero-meta-item" href={copy.moduleCountdown !== "false" ? "#countdown" : undefined}>
               <span className="event-meta-icon"><EventIcon kind="calendar" /></span>
               <div><span className="event-meta-label">{copy.pageText007}</span>
                 <strong>{eventDate?.day ?? "Wkrótce"}</strong>
                 {eventDate && <small>{eventDate.weekday} · godz. {eventDate.time}</small>}
               </div>
-            </div>
-            <div className="hero-meta-item">
+            </a>
+            <a className="hero-meta-item" href={venueAddress ? "#venue-map" : undefined}>
               <span className="event-meta-icon"><EventIcon kind="pin" /></span>
               <div><span className="event-meta-label">{copy.pageText008}</span>
                 <strong>{settings?.venue_name || "Szczegóły wkrótce"}</strong>
                 {settings?.venue_address && <small>{settings.venue_address}</small>}
               </div>
-            </div>
+            </a>
           </div>
         </div>
-        <div className="hero-art hero-art-picture" role="img" aria-label={copy.pageText009} style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111122, #17111177), url("${heroImage}")` } : undefined}>
+        <div className="hero-art hero-art-picture">
+          <img src={heroImage || "/gala-default.svg"} alt={copy.pageText009} />
         </div>
       </section>
 
@@ -166,12 +167,12 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         </div>
       </section>
 
-      {(copy.program || copy.programPending || (settings?.group_enabled && copy.groups)) && <section className="evening-guide">
+      {(copy.program || copy.programPending || settings?.group_enabled) && <section className="evening-guide">
         {(copy.program || copy.programPending) && <article className="evening-guide-card program-card" id="program">
           <h2>{copy.programTitle}</h2>
           {programLines.length > 1 ? <ol className="program-timeline">{programLines.map((line, index) => <li key={index}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{line}</li>)}</ol> : <p>{programLines[0] || copy.programPending}</p>}
         </article>}
-        {settings?.group_enabled && copy.groups && <article className="evening-guide-card" id="groups"><h2>{copy.groupsTitle}</h2><p>{copy.groups}</p></article>}
+        {settings?.group_enabled && <article className="evening-guide-card" id="groups"><h2>{copy.groupsTitle}</h2><p>{copy.groups || defaultCopy.groups}</p></article>}
       </section>}
       {copy.dresscode && <section className="dresscode-section" id="dresscode">
         <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
