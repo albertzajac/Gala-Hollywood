@@ -1,84 +1,80 @@
 import { requireAdminApi } from "@/lib/security/admin-api";
+import { participantCsv, participantWorkbook, type ExportRow, type Registration } from "@/lib/exports/participants";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-type ExportRow = {
-  registration_id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  parish_name: string;
-  age: number;
-  registration_type: string;
-  group_name: string | null;
-  amount_due_cents: number;
-  amount_paid_cents: number;
-  refunded_cents: number;
-  payment_status: string;
-  registration_status: string;
-  registered_at: string;
-  has_minor_document: boolean;
-};
-
-const csv = (value: unknown) => {
-  let text = String(value ?? "");
-  if (/^[\u0000-\u0020]*[=+\-@]/u.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-};
+const headers = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" };
+function failure(message = "Nie udało się przygotować listy. Spróbuj ponownie.", status = 503) {
+  return Response.json({ error: message }, { status, headers });
+}
 
 export async function GET(request: Request) {
   const auth = await requireAdminApi(request);
   if ("response" in auth) return auth.response;
+  const db = auth.session.supabase;
   const params = new URL(request.url).searchParams;
   const kind = params.get("type");
   const payment = params.get("payment");
-  const missingConsent = params.get("consent") === "missing";
-  const allowedStatus = "confirmed";
-  const allowedKind = kind && ["individual", "group"].includes(kind) ? kind : null;
-  const allowedPayment = payment && ["unpaid", "paid", "refund_cancelled"].includes(payment) ? payment : null;
+  const sort = params.get("sort");
+  const excel = params.get("format") === "xlsx";
+  const filters = {
+    p_search: params.get("q")?.slice(0, 100) || null,
+    p_status: "confirmed",
+    p_registration_type: kind && ["individual", "group"].includes(kind) ? kind : null,
+    p_payment_status: payment && ["unpaid", "paid", "refund_cancelled"].includes(payment) ? payment : null,
+    p_missing_consent: params.get("consent") === "missing",
+    p_group_id: null,
+    p_sort: sort && ["created_at", "name", "amount_due"].includes(sort) ? sort : "created_at",
+    p_direction: params.get("direction") === "asc" ? "asc" : "desc",
+  };
   const rows: ExportRow[] = [];
-  const maximum = 50_000;
+  const seen = new Set<string>();
+  const changed = () => failure("Lista zmieniła się podczas pobierania. Odśwież ją i ponów eksport.", 409);
+  try {
+    let count: number | undefined;
+    while (count === undefined || rows.length < count) {
+      const { data, error } = await db.rpc("admin_list_registrations", {
+        ...filters, p_limit: 100, p_offset: rows.length,
+      });
+      if (error || !Array.isArray(data)) return failure();
+      const page = data as Registration[];
+      if (!page.length) {
+        if (rows.length) return changed();
+        break;
+      }
+      count ??= Number(page[0].total_count);
+      if (Number(page[0].total_count) !== count || rows.length + page.length > count) return changed();
+      const { data: details, error: detailError } = await db.from("registrations")
+        .select("id,discount_cents,minor_consent_on_site_at,participant:participants!inner(favorite_color_name)")
+        .eq("status", "confirmed").in("id", page.map(r => r.registration_id));
+      if (detailError || !details) return failure();
+      const byId = new Map(details.map(d => [d.id, d]));
+      for (const row of page) {
+        const d = byId.get(row.registration_id);
+        if (!d || seen.has(row.registration_id)) return changed();
+        seen.add(row.registration_id);
+        const person = Array.isArray(d.participant) ? d.participant[0] : d.participant;
+        rows.push({ ...row, discount_cents: d.discount_cents,
+          minor_consent_on_site_at: d.minor_consent_on_site_at, favorite_color_name: person?.favorite_color_name ?? null });
+      }
+    }
 
-  for (let offset = 0; offset < maximum; offset += 100) {
-    const { data, error } = await auth.session.supabase.rpc("admin_list_registrations", {
-      p_search: params.get("q")?.slice(0, 100) ?? null,
-      p_status: allowedStatus,
-      p_registration_type: allowedKind,
-      p_payment_status: allowedPayment,
-      p_missing_consent: missingConsent,
-      p_group_id: null,
-      p_sort: "created_at",
-      p_direction: "desc",
-      p_limit: 100,
-      p_offset: offset,
+    const body = excel ? await participantWorkbook(rows) : participantCsv(rows);
+    const format = excel ? "xlsx" : "csv";
+    const { error: logError } = await db.rpc("admin_log_export", {
+      p_filter_summary: { format, status: "confirmed", type: filters.p_registration_type,
+        payment: filters.p_payment_status, missing_consent: filters.p_missing_consent },
+      p_row_count: rows.length,
     });
-    if (error) return Response.json({ error: "Nie udało się przygotować eksportu." }, { status: 503 });
-    const chunk = (data ?? []) as ExportRow[];
-    rows.push(...chunk);
-    if (chunk.length < 100) break;
+    if (logError) return failure("Nie udało się odnotować eksportu. Spróbuj ponownie.");
+    return new Response(body, {
+      headers: {
+        ...headers,
+        "Content-Type": excel ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="gala-hollywood-uczestnicy.' + format + '"',
+      },
+    });
+  } catch {
+    return failure();
   }
-
-  await auth.session.supabase.rpc("admin_log_export", {
-    p_filter_summary: { status: allowedStatus, type: allowedKind, payment: allowedPayment, missing_consent: missingConsent },
-    p_row_count: rows.length,
-  });
-
-  const header = ["Imię", "Nazwisko", "E-mail", "Parafia", "Wiek", "Rodzaj zapisu", "Grupa", "Kwota należna (grosze)", "Wpłacono (grosze)", "Zwrot (grosze)", "Płatność", "Status zapisu", "Data zapisu", "Zgoda dla niepełnoletniego"];
-  const lines = [header.map(csv).join(","), ...rows.map((row) => [
-    row.first_name, row.last_name, row.email, row.parish_name, row.age,
-    row.registration_type, row.group_name ?? "", row.amount_due_cents,
-    row.amount_paid_cents, row.refunded_cents, row.payment_status,
-    row.registration_status, row.registered_at, row.has_minor_document ? "Tak" : "Nie",
-  ].map(csv).join(","))];
-  const body = `\uFEFF${lines.join("\r\n")}`;
-  return new Response(body, {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="hollywood-gala-uczestnicy.csv"',
-      "Cache-Control": "no-store, private",
-      "X-Content-Type-Options": "nosniff",
-      ...(rows.length >= maximum ? { "X-Export-Truncated": "true" } : {}),
-    },
-  });
 }

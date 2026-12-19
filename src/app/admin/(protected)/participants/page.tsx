@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAdminSession } from "@/lib/security/admin-session";
 import { QuickPayment } from "./quick-payment";
+import { ParticipantExports } from "./participant-exports";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 30;
@@ -83,13 +84,12 @@ export default async function AdminParticipantsPage({ searchParams }: { searchPa
   if (missingConsent) query.set("consent", "missing");
   if (sort !== "created_at") query.set("sort", sort);
   if (direction !== "desc") query.set("direction", direction);
-  const exportHref = `/api/admin/export${query.size ? `?${query}` : ""}`;
 
   return (
     <div className="admin-page">
       <header className="admin-page-header">
         <div><p className="admin-kicker">PANEL ORGANIZATORA / 02</p><h1>Lista <em>uczestników.</em></h1><p className="admin-subtitle">Aktywne zgłoszenia · {total}</p></div>
-        <a className="admin-outline-button" href={exportHref}>EKSPORT CSV ↓</a>
+        <ParticipantExports query={query.toString()} />
       </header>
 
       {params.mailWarning === "1" && <p className="admin-notice error" role="alert">Usunięto uczestnika. Nie udało się sprawdzić oczekujących e-maili. Sprawdź Centrum wiadomości.</p>}
