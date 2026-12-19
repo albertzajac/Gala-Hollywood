@@ -21,6 +21,7 @@ function errorResponse(message: string, status: number) {
 }
 
 function mapDatabaseError(message: string) {
+  if (message.includes("AGE_NOT_ALLOWED")) return { message: "Wiek uczestnika jest poza zakresem dopuszczonym przez organizatora.", status: 400 };
   if (message.includes("GROUP_FULL")) return { message: "Ta grupa osiągnęła maksymalną liczbę uczestników. Wpisz inną nazwę grupy, aby kontynuować.", status: 409 };
   if (message.includes("REGISTRATIONS_CLOSED")) return { message: "Zapisy są obecnie zamknięte.", status: 409 };
   if (message.includes("GROUP_REGISTRATIONS_DISABLED")) return { message: "Zapisy grupowe są obecnie wyłączone.", status: 409 };

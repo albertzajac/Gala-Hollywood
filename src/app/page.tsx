@@ -17,5 +17,12 @@ export default async function HomePage() {
   const client = await createSupabaseServerClient();
   const copyResult = client ? await client.rpc("public_site_customization") : null;
   const copy = { ...defaultCopy, ...(copyResult?.data ?? {}) } as typeof defaultCopy;
-  return <SiteContent settings={settings} copy={copy} />;
+  const limitsResult = client ? await client.rpc("public_registration_age_limits") : null;
+  const limits = limitsResult?.data as { minAge?: number; maxAge?: number } | null;
+  const validLimits = !limitsResult?.error && Number.isInteger(limits?.minAge) && Number.isInteger(limits?.maxAge)
+    && limits!.minAge! >= 1 && limits!.maxAge! <= 120 && limits!.minAge! <= limits!.maxAge!;
+  const configuredSettings = settings && validLimits
+    ? { ...settings, min_age: limits!.minAge!, max_age: limits!.maxAge! }
+    : settings ? { ...settings, registrations_open: false, announcement: "Zapisy są chwilowo niedostępne." } : null;
+  return <SiteContent settings={configuredSettings} copy={copy} />;
 }

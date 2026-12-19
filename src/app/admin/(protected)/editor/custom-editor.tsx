@@ -34,7 +34,9 @@ const labels: Record<string, string> = {
   gamePause: "Przycisk pauzy", gameRewards: "Opis punktacji gry",
 };
 const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"],
-  ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"]] as const;
+  ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"],
+  ["modulePrivacyForm", "Treść informacji o prywatności w formularzu"],
+  ["modulePrivacyAcknowledgement", "Pole potwierdzenia zapoznania się z informacją o danych"]] as const;
 const mailLabels: Record<string, string> = { subject: "Temat", heading: "Nagłówek", body: "Treść",
   image: "Adres HTTPS grafiki", accent: "Kolor (np. #8c6437)", footer: "Podpis" };
 export function CustomEditor() {
@@ -95,7 +97,7 @@ export function CustomEditor() {
     </div>
     <div className="settings-form">
       <div hidden={tab !== "modules"}><section className="admin-edit-card settings-section"><h2>Moduły strony</h2>
-        <p>Włącz lub wyłącz elementy strony i zapisz ustawienia. Wyłączenie regulaminu usuwa też jego akceptację z formularza. Informacja o prywatności pozostaje w formularzu.</p>
+        <p>Włącz lub wyłącz elementy strony i zapisz ustawienia. Informacja o prywatności i jej potwierdzenie w formularzu mają osobne przełączniki.</p>
         {modules.map(([key, title]) => <label className="settings-check" key={key}><input type="checkbox" checked={config.site[key] !== "false"}
           onChange={e => setConfig({ ...config, site: { ...config.site, [key]: String(e.target.checked) } })} /> {title}</label>)}
       </section></div>

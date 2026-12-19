@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { normalizeGroupName } from "@/lib/registration/group-name";
 
 type EventSettings = {
+  min_age?: number;
+  max_age?: number;
   siteCopy?: Record<string, string>;
   event_name: string;
   individual_price_cents: number | null;
@@ -113,7 +115,14 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const uploadRef = useRef<XMLHttpRequest | null>(null);
 
   const age = fields.age === "" ? null : Number(fields.age);
+  const minAge = settings.min_age ?? 1;
+  const maxAge = settings.max_age ?? 120;
+  const ageValid = age !== null && Number.isInteger(age) && age >= minAge && age <= maxAge;
+  const ageError = fields.age !== "" && !ageValid
+    ? `Zapisy są dostępne dla osób w wieku ${minAge}–${maxAge} lat.` : "";
   const termsEnabled = settings.siteCopy?.moduleTerms !== "false";
+  const privacyFormEnabled = settings.siteCopy?.modulePrivacyForm !== "false";
+  const privacyAcknowledgementEnabled = settings.siteCopy?.modulePrivacyAcknowledgement !== "false";
   const needsDocument = Boolean(age !== null && age < 18 && settings.minor_document_required);
   const previewMatches = Boolean(preview && normalizeGroupName(preview.display_name) === normalizeGroupName(groupName));
   const requiredStatements = useMemo(
@@ -174,8 +183,8 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       return;
     }
     const currentAge = Number(fields.age);
-    if (!Number.isInteger(currentAge) || currentAge < 1 || currentAge > 120) {
-      setFormError("Podaj prawidłowy wiek.");
+    if (!ageValid) {
+      setFormError(`Zapisy są dostępne dla osób w wieku ${minAge}–${maxAge} lat.`);
       return;
     }
     if (currentAge < 18 && settings.minor_document_required && !document) {
@@ -254,7 +263,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       setStep("type");
       return;
     }
-    if ((termsEnabled && !termsAccepted) || !privacyAcknowledged || requiredStatements.some((statement, index) => !statementChecks[statement.id ?? `statement-${index}`])) {
+    if ((termsEnabled && !termsAccepted) || (privacyAcknowledgementEnabled && !privacyAcknowledged) || requiredStatements.some((statement, index) => !statementChecks[statement.id ?? `statement-${index}`])) {
       setFormError("Zaznacz wszystkie wymagane oświadczenia.");
       return;
     }
@@ -276,7 +285,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       age,
       groupName: registrationType === "group" ? groupName.trim().normalize("NFC") : null,
       termsAccepted: termsEnabled && termsAccepted,
-      privacyNoticeAcknowledged: privacyAcknowledged,
+      privacyNoticeAcknowledged: privacyAcknowledgementEnabled && privacyAcknowledged,
       communicationsConsent,
       document,
     };
@@ -374,7 +383,8 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <label className="field-label">{settings.siteCopy?.formText040 ?? "Nazwisko"}<input className="form-input" name="lastName" value={fields.lastName} onChange={updateField} maxLength={100} autoComplete="family-name" required /></label>
             <label className="field-label field-wide">{settings.siteCopy?.formText041 ?? "Adres e-mail"}<input className="form-input" type="email" name="email" value={fields.email} onChange={updateField} maxLength={254} autoComplete="email" required /></label>
             <label className="field-label field-wide">{settings.siteCopy?.formText042 ?? "Nazwa parafii"}<input className="form-input" name="parishName" value={fields.parishName} onChange={updateField} maxLength={160} required /></label>
-            <label className="field-label">{settings.siteCopy?.formText043 ?? "Wiek"}<input className="form-input" type="number" name="age" value={fields.age} onChange={updateField} min={1} max={120} inputMode="numeric" required /></label>
+            <label className="field-label">{settings.siteCopy?.formText043 ?? "Wiek"}<input className="form-input" type="number" name="age" value={fields.age} onChange={updateField} min={minAge} max={maxAge} step={1} inputMode="numeric" aria-invalid={Boolean(ageError)} aria-describedby="age-range" required />
+              <span id="age-range" className={ageError ? "form-error" : "field-hint"} aria-live="polite">{ageError || `Dozwolony wiek: ${minAge}–${maxAge} lat.`}</span></label>
           </div>
 
           {needsDocument && <div className="minor-upload">
@@ -389,7 +399,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
             <p className="field-hint">{settings.siteCopy?.formText047 ?? "PDF, JPG lub PNG · maks."}{" "}{(settings.max_document_size_bytes / 1048576).toLocaleString("pl-PL")}{" "}{settings.siteCopy?.formText048 ?? "MB · plik będzie dostępny wyłącznie administratorowi."}</p>
           </div>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep(registrationType === "group" ? "group" : "type")}>{settings.siteCopy?.formText049 ?? "← WSTECZ"}</button><button type="button" className="form-next" onClick={continueFromDetails}>{settings.siteCopy?.formText050 ?? "PODSUMOWANIE"}{" "}<span>{settings.siteCopy?.formText051 ?? "→"}</span></button></div>
+          <div className="form-actions"><button type="button" className="form-back" onClick={() => setStep(registrationType === "group" ? "group" : "type")}>{settings.siteCopy?.formText049 ?? "← WSTECZ"}</button><button type="button" className="form-next" disabled={!ageValid} onClick={continueFromDetails}>{settings.siteCopy?.formText050 ?? "PODSUMOWANIE"}{" "}<span>{settings.siteCopy?.formText051 ?? "→"}</span></button></div>
         </div>
       )}
 
@@ -409,9 +419,9 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
 
           <div className="consent-list">
             {termsEnabled && <details><summary>{settings.siteCopy?.formText063 ?? "Przeczytaj regulamin"}</summary><p>{settings.terms_text || "Regulamin zostanie opublikowany przed otwarciem zapisów."}</p></details>}
-            <details><summary>{settings.siteCopy?.formText064 ?? "Informacja o prywatności"}</summary><p>{settings.privacy_text || "Informacja o prywatności zostanie opublikowana przed otwarciem zapisów."}</p></details>
+            {privacyFormEnabled && <div className="privacy-notice-inline"><strong>{settings.siteCopy?.formText064 ?? "Informacja o prywatności"}</strong><p style={{ whiteSpace: "pre-wrap" }}>{settings.privacy_text}</p></div>}
             {termsEnabled && <label className="consent-check"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} /><span>{settings.siteCopy?.formText065 ?? "Akceptuję regulamin wydarzenia."}</span></label>}
-            <label className="consent-check"><input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} /><span>{settings.siteCopy?.formText066 ?? "Potwierdzam zapoznanie się z informacją o przetwarzaniu danych."}</span></label>
+            {privacyAcknowledgementEnabled && <label className="consent-check"><input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} /><span>{settings.siteCopy?.formText066 ?? "Potwierdzam zapoznanie się z informacją o przetwarzaniu danych."}</span></label>}
             {requiredStatements.map((statement, index) => {
               const key = statement.id ?? `statement-${index}`;
               return <label className="consent-check" key={key}><input type="checkbox" checked={statementChecks[key] === true} onChange={(event) => setStatementChecks((current) => ({ ...current, [key]: event.target.checked }))} /><span>{statement.text}</span></label>;

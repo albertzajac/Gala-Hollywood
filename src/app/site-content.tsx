@@ -4,6 +4,8 @@ import { defaultCopy } from "@/lib/customization";
 import { EventCountdown } from "./event-countdown";
 import { PaparazziGame } from "./paparazzi-game";
 export type PublicEventSettings = {
+  min_age?: number;
+  max_age?: number;
   event_name: string;
   subtitle: string | null;
   description: string | null;
@@ -86,9 +88,10 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
   const eventDate = dateParts(settings?.starts_at ?? null);
   const price = settings?.individual_price_cents;
   const heroImage = publicImageUrl(settings?.hero_image_path ?? null);
+  const privacyTextRequired = copy.modulePrivacyPublic !== "false" || copy.modulePrivacyForm !== "false" || copy.modulePrivacyAcknowledgement !== "false";
   const canRegister = Boolean(settings?.registrations_open && price !== null && settings?.starts_at
     && settings?.venue_name?.trim() && settings?.venue_address?.trim()
-    && (copy.moduleTerms === "false" || settings?.terms_text?.trim()) && settings?.privacy_text?.trim());
+    && (copy.moduleTerms === "false" || settings?.terms_text?.trim()) && (!privacyTextRequired || settings?.privacy_text?.trim()));
 
   return (
     <main>

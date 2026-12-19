@@ -35,10 +35,17 @@ test("accepts grouped registration and normalizes its label to NFC", () => {
   assert.equal(parsed.groupName, "Gołębie");
 });
 
-test("rejects malformed email, missing required acknowledgements, and unexpected individual group", () => {
+test("rejects malformed email, invalid acknowledgement types, and unexpected individual group", () => {
   assert.throws(() => parseRegistrationInput({ ...baseInput, email: "anna@" }), InputValidationError);
-  assert.throws(() => parseRegistrationInput({ ...baseInput, termsAccepted: false }), InputValidationError);
+  assert.throws(() => parseRegistrationInput({ ...baseInput, termsAccepted: "false" }), InputValidationError);
+  assert.throws(() => parseRegistrationInput({ ...baseInput, privacyNoticeAcknowledged: null }), InputValidationError);
   assert.throws(() => parseRegistrationInput({ ...baseInput, groupName: "Nieoczekiwane" }), InputValidationError);
+});
+
+test("preserves unchecked acknowledgements for the event-specific database rules", () => {
+  const parsed = parseRegistrationInput({ ...baseInput, termsAccepted: false, privacyNoticeAcknowledged: false });
+  assert.equal(parsed.termsAccepted, false);
+  assert.equal(parsed.privacyNoticeAcknowledged, false);
 });
 
 test("requires a document for a minor when the event requires guardian consent", () => {

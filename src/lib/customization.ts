@@ -1,6 +1,7 @@
 export const defaultCopy = {
   moduleCta: "true", moduleCountdown: "true", moduleGame: "true",
   moduleTerms: "true", moduleRules: "true", modulePrivacyPublic: "true",
+  modulePrivacyForm: "true", modulePrivacyAcknowledgement: "true",
   countdownTitle: "Do rozpoczęcia gali", gameTitle: "Ucieczka przed paparazzi",
   gameIntro: "Przeskakuj aparaty i zmieniaj pasy. Zobacz, jak długo utrzymasz się na czerwonym dywanie.",
   countdownPending: "Termin zostanie ogłoszony.", countdownStarted: "Wydarzenie już się rozpoczęło.",
