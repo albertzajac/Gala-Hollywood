@@ -156,17 +156,6 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         <div className="intro-note" aria-hidden="true"><CinemaMark reel /></div>
       </section>
 
-      <section className="details-section" id="details">
-        <div className="details-heading">
-          <div className="section-index">{copy.pageText023}{" "}<span>{copy.pageText024}</span></div>
-          <h2>{copy.detailsTitle}</h2>
-        </div>
-        <div className="detail-list">
-          <article><span className="detail-number">{copy.pageText025}</span><div><h3>{copy.entry}</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : pln(price)}</p></div><b>{copy.pageText026}</b></article>
-          {settings?.group_enabled && <article><span className="detail-number">{copy.pageText027}</span><div><h3>{copy.discountTitle}</h3><p>Od {settings.discount_threshold} osób w grupie: {pln(settings.discount_amount_cents)} zniżki na osobę.</p></div><b>{copy.pageText028}</b></article>}
-        </div>
-      </section>
-
       {(copy.program || copy.programPending || settings?.group_enabled) && <section className="evening-guide">
         {(copy.program || copy.programPending) && <article className="evening-guide-card program-card" id="program">
           <h2>{copy.programTitle}</h2>
@@ -178,6 +167,16 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
         <div><h2>{copy.dresscodeTitle}</h2><p>{copy.dresscode}</p></div>
       </section>}
+      <section className="details-section" id="details">
+        <div className="details-heading">
+          <div className="section-index">{copy.pageText023}{" "}<span>{copy.pageText024}</span></div>
+          <h2>{copy.detailsTitle}</h2>
+        </div>
+        <div className="detail-list">
+          <article><span className="detail-number">{copy.pageText025}</span><div><h3>{copy.entry}</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : pln(price)}</p></div><b>{copy.pageText026}</b></article>
+          {settings?.group_enabled && <article><span className="detail-number">{copy.pageText027}</span><div><h3>{copy.discountTitle}</h3><p>Od {settings.discount_threshold} osób w grupie: {pln(settings.discount_amount_cents)} zniżki na osobę.</p></div><b>{copy.pageText028}</b></article>}
+        </div>
+      </section>
       {mapQuery && <section className="venue-map" id="venue-map">
         <div className="venue-map-info"><span className="venue-map-pin"><EventIcon kind="pin" /></span>
           <h2>{copy.mapTitle}</h2>
