@@ -804,3 +804,26 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
 .quick-payment { margin-top: 7px; }
 .quick-payment .admin-outline-button { min-height: 32px; padding: 5px 9px; font-size: 10px; white-space: normal; }
 .quick-payment [role="alert"] { color: #8b2535; max-width: 220px; }
+
+/* Public page colours below the hero */
+main > .intro-section { background: #f0e9de; }
+main > .evening-guide, main > .dresscode-section { background: #111; }
+main > .venue-map { background: #f3ece1; }
+main > .registration-rules { background: #f0e9de; }
+main > .registration-strip { background: #6a202a; color: #f0e9de; }
+main > .registration-form-section { background: #501922; }
+main > .registration-form-section .registration-panel { background: #f1e9dd; }
+main > .gala-countdown {
+  background: linear-gradient(180deg, #481820 0%, #241319 65%, #171111 100%);
+  border-color: #c6a67444;
+}
+main > .paparazzi-section { background: #171111; }
+main > .legal-section { background: #e6ddd0; }
+main > footer {
+  background: #511923;
+  color: #f0e9de;
+  border-top: 1px solid #a87d45;
+}
+main > footer .footer-bottom { color: #dbc5bd; }
+main > footer .footer-contact p, main > footer .footer-legal { color: #e1ccc3; }
+main > footer .footer-legal a:hover { color: #f3d9a6; }
