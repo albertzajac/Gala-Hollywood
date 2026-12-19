@@ -104,7 +104,7 @@ export function renderEmail(message: OutboxMessage) {
 
 async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient): Promise<boolean> {
   try {
-    const query = admin.from("participants").select("favorite_color_hex");
+    const query = admin.from("participants").select("favorite_color_hex").abortSignal(AbortSignal.timeout(3_000));
     const { data, error } = message.participant_id
       ? await query.eq("id", message.participant_id).maybeSingle()
       : await query.eq("email", message.recipient.trim().toLowerCase())
@@ -126,7 +126,7 @@ async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient
   }
 }
 
-async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: string, from: string) {
+async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: string, from: string, timeoutMs = 8_000) {
   if (!(await applyParticipantColor(message, admin))) return;
   const rendered = renderEmail(message);
   try {
@@ -138,7 +138,7 @@ async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: stri
         "Idempotency-Key": message.idempotency_key,
       },
       body: JSON.stringify({ from, to: [message.recipient], subject: rendered.subject, html: rendered.html, text: rendered.text }),
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const result = await response.json().catch(() => ({})) as { id?: string; message?: string };
     if (!response.ok || !result.id) {
@@ -172,6 +172,28 @@ async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: stri
     });
     if (finishError) console.error("Outbox item could not record network failure", message.id);
   }
+}
+
+// Try this registration immediately. The scheduled worker can retry any pending delivery.
+export async function processRegistrationConfirmation(registrationId: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const resendKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!url || !serviceRoleKey || !resendKey || !from) {
+    console.error("Immediate confirmation is missing server email configuration");
+    return;
+  }
+  const admin = createWorkerClient(url, serviceRoleKey);
+  const { data, error } = await admin.rpc("claim_registration_confirmation", {
+    p_registration_id: registrationId,
+  }).abortSignal(AbortSignal.timeout(4_000));
+  if (error) {
+    console.error("Could not claim registration confirmation", registrationId);
+    return;
+  }
+  const message = (data as OutboxMessage[] | null)?.[0];
+  if (message) await deliver(message, admin, resendKey, from, 5_000);
 }
 
 async function cleanExpiredUploads(admin: WorkerClient) {

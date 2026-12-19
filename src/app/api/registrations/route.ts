@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { after } from "next/server";
-import processOutbox from "@/lib/mail/worker";
+import { processRegistrationConfirmation } from "@/lib/mail/worker";
 import { checkRateLimit, RateLimitUnavailableError, rateLimitedResponse, unavailableResponse } from "@/lib/security/rate-limit";
 import { InputValidationError, parseRegistrationInput } from "@/lib/registration/validation";
 import { resolveFavoriteColor } from "@/lib/registration/favorite-color";
@@ -151,7 +150,12 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!data.replayed) after(async () => { try { await processOutbox(); } catch { console.error("Immediate outbox processing failed"); } });
+    try {
+      await processRegistrationConfirmation(data.registration_id);
+    } catch {
+      // The registration is saved. The scheduled worker can retry a pending message.
+      console.error("Immediate registration confirmation failed", data.registration_id);
+    }
     return Response.json({
       success: true,
       registrationId: data.registration_id,

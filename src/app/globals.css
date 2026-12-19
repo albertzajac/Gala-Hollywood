@@ -837,7 +837,8 @@ main > footer .footer-legal a:hover { color: #f3d9a6; }
 .participant-favorite-color { display: inline-flex; align-items: center; gap: 8px; }
 .participant-favorite-color .favorite-color-swatch { width: 18px; height: 18px; flex-basis: 18px; border-radius: 4px; }
 
-.dresscode-card .dresscode-icon { margin-bottom: 16px; }
+.dresscode-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.dresscode-card .dresscode-icon, .dresscode-heading h2 { margin: 0; }
 .group-info-section {
   display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 42px);
   padding: clamp(12px, 2vw, 28px) 8vw clamp(16px, 2.5vw, 34px);

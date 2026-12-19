@@ -159,8 +159,11 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
           {programLines.length > 1 ? <ol className="program-timeline">{programLines.map((line, index) => <li key={index}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{line}</li>)}</ol> : <p>{programLines[0] || copy.programPending}</p>}
         </article>}
         {copy.dresscode && <article className="evening-guide-card dresscode-card" id="dresscode">
-          <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
-          <h2>{copy.dresscodeTitle}</h2><p>{copy.dresscode}</p>
+          <div className="dresscode-heading">
+            <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
+            <h2>{copy.dresscodeTitle}</h2>
+          </div>
+          <p>{copy.dresscode}</p>
         </article>}
       </section>}
       {settings?.group_enabled && <section className="group-info-section" id="groups">
