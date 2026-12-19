@@ -96,7 +96,8 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
           </div>
           <div className="hero-meta" aria-label={copy.pageText006}>
             <div><span>{copy.pageText007}</span><strong>{date ?? "Wkrótce"}</strong></div>
-            <div><span>{copy.pageText008}</span><strong>{settings?.venue_name ?? "Szczegóły wkrótce"}</strong></div>
+            <div><span>{copy.pageText008}</span><strong>{settings?.venue_name ?? "Szczegóły wkrótce"}</strong>
+              {settings?.venue_address && <small>{settings.venue_address}</small>}</div>
           </div>
         </div>
         <div className="hero-art" role="img" aria-label={copy.pageText009} style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111133, #17111199), url("${heroImage}")`, backgroundPosition: "center", backgroundSize: "cover" } : undefined}>
@@ -134,6 +135,11 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
 
       {copy.program && <section className="intro-section" id="program"><div className="intro-copy"><h2>{copy.programTitle}</h2><p style={{ whiteSpace: "pre-wrap" }}>{copy.program}</p></div></section>}
       {settings?.group_enabled && copy.groups && <section className="intro-section" id="groups"><div className="intro-copy"><h2>{copy.groupsTitle}</h2><p style={{ whiteSpace: "pre-wrap" }}>{copy.groups}</p></div></section>}
+      {copy.moduleRules !== "false" && settings?.registration_rules_text?.trim() &&
+        <section className="registration-rules" id="rules" aria-labelledby="registration-rules-title">
+          <div><h2 id="registration-rules-title">{copy.pageText034}</h2>
+            <p>{settings.registration_rules_text}</p></div>
+        </section>}
       <section className="registration-strip" id="registration">
         <div><p className="eyebrow">{copy.pageText031}</p><h2>{settings?.registrations_open ? copy.registrationTitle : copy.closedTitle}</h2></div>
         {canRegister ? (
@@ -150,9 +156,8 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
       {copy.moduleCountdown !== "false" && <EventCountdown startsAt={settings?.starts_at ?? null} copy={copy} />}
       {copy.moduleGame !== "false" && <PaparazziGame copy={copy} />}
 
-      {(copy.moduleRules !== "false" || copy.modulePrivacyPublic !== "false" || copy.moduleTerms !== "false") &&
+      {(copy.modulePrivacyPublic !== "false" || copy.moduleTerms !== "false") &&
         <section className="legal-section" id="legal" aria-label={copy.pageText033}>
-          {copy.moduleRules !== "false" && <details id="rules"><summary>{copy.pageText034}</summary><p>{settings?.registration_rules_text ?? "Zasady zapisów zostaną opublikowane przed otwarciem rejestracji."}</p></details>}
           {copy.modulePrivacyPublic !== "false" && <details id="privacy"><summary>{copy.pageText035}</summary><p>{settings?.privacy_text ?? "Informacja o prywatności zostanie opublikowana przed otwarciem rejestracji."}</p></details>}
           {copy.moduleTerms !== "false" && <details id="terms"><summary>{copy.pageText036}</summary><p>{settings?.terms_text ?? "Regulamin zostanie opublikowany przed otwarciem rejestracji."}</p></details>}
         </section>}

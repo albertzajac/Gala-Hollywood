@@ -26,6 +26,7 @@ function chapterFor(key: string) {
     if (n <= 22) return "evening";
     if (n <= 30) return "details";
     if (n <= 32) return "registration";
+    if (n === 34) return "registration";
     if (n <= 36) return "legal";
     return "contact";
   }
