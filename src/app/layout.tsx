@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hollywood Gala — wieczór wielkiego kina",
-  description: "Oficjalna strona wydarzenia Hollywood Gala i rejestracji uczestników.",
+  title: "Gala Hollywood",
+  description: "Oficjalna strona wydarzenia Gala Hollywood i rejestracji uczestników.",
 };
 
 export const viewport: Viewport = {
