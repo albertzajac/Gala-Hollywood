@@ -110,7 +110,7 @@ export function parseRegistrationInput(value: unknown, minorDocumentRequired = t
     groupName,
     termsAccepted: body.termsAccepted,
     privacyNoticeAcknowledged: body.privacyNoticeAcknowledged,
-    communicationsConsent: body.communicationsConsent === true,
+    communicationsConsent: false,
     consentOnSite,
     document,
   };

@@ -107,7 +107,6 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const [uploadError, setUploadError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
-  const [communicationsConsent, setCommunicationsConsent] = useState(false);
   const [consentOnSite, setConsentOnSite] = useState(false);
   const [onSiteConfirmed, setOnSiteConfirmed] = useState(false);
   const [statementChecks, setStatementChecks] = useState<Record<string, boolean>>({});
@@ -126,7 +125,6 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
   const termsEnabled = settings.siteCopy?.moduleTerms !== "false";
   const privacyFormEnabled = settings.siteCopy?.modulePrivacyForm !== "false";
   const privacyAcknowledgementEnabled = settings.siteCopy?.modulePrivacyAcknowledgement !== "false";
-  const communicationsEnabled = settings.siteCopy?.moduleCommunicationsConsent !== "false";
   const onSiteEnabled = settings.siteCopy?.moduleMinorConsentOnSite !== "false";
   const needsDocument = Boolean(age !== null && age < 18 && settings.minor_document_required);
   const previewMatches = Boolean(preview && normalizeGroupName(preview.display_name) === normalizeGroupName(groupName));
@@ -298,7 +296,7 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
       groupName: registrationType === "group" ? groupName.trim().normalize("NFC") : null,
       termsAccepted: termsEnabled && termsAccepted,
       privacyNoticeAcknowledged: privacyAcknowledgementEnabled && privacyAcknowledged,
-      communicationsConsent: communicationsEnabled && communicationsConsent,
+      communicationsConsent: false,
       consentOnSite: needsDocument && onSiteEnabled && consentOnSite && onSiteConfirmed,
       document,
     };
@@ -456,7 +454,6 @@ export function RegistrationForm({ settings }: { settings: EventSettings }) {
               <input type="checkbox" checked={onSiteConfirmed} onChange={(event) => setOnSiteConfirmed(event.target.checked)} />
               <span>{settings.siteCopy?.formText072 ?? "Wezmę zgodę na bal."}</span>
             </label>}
-            {communicationsEnabled && <label className="consent-check optional"><input type="checkbox" checked={communicationsConsent} onChange={(event) => setCommunicationsConsent(event.target.checked)} /><span>{settings.siteCopy?.formText067 ?? "Chcę otrzymywać dodatkowe wiadomości organizacyjne."}</span></label>}
           </div>
 
           {formError && <p className="form-error" role="alert">{formError}</p>}

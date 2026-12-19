@@ -37,7 +37,6 @@ const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "
   ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"],
   ["modulePrivacyForm", "Treść informacji o prywatności w formularzu"],
   ["modulePrivacyAcknowledgement", "Pole potwierdzenia zapoznania się z informacją o danych"],
-  ["moduleCommunicationsConsent", "Pole dodatkowych wiadomości organizacyjnych"],
   ["moduleMinorConsentOnSite", "Możliwość dostarczenia zgody opiekuna na miejscu"]] as const;
 const mailLabels: Record<string, string> = { subject: "Temat", heading: "Nagłówek", body: "Treść",
   image: "Adres HTTPS grafiki", accent: "Kolor (np. #8c6437)", footer: "Podpis" };
@@ -72,7 +71,8 @@ export function CustomEditor() {
   }
   useEffect(() => { fetch("/api/admin/customization").then(async r => {
     if (!r.ok) throw Error(); return await r.json() as CustomConfig;
-  }).then(c => setConfig({ ...initial, ...c, site: { ...initial.site, ...c.site },
+  }).then(c => setConfig({ ...initial, ...c,
+    site: Object.fromEntries(Object.entries(initial.site).map(([key, fallback]) => [key, (c.site as Record<string, string> | undefined)?.[key] ?? fallback])) as typeof initial.site,
     confirmation: { ...initial.confirmation, ...c.confirmation }, followup: { ...initial.followup, ...c.followup }, discount: { ...initial.discount, ...c.discount } }))
     .catch(() => setNotice("Nie można pobrać ustawień.")).finally(() => setReady(true)); }, []);
   async function save() {
