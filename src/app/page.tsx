@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { defaultCopy } from "@/lib/customization";
+import { resolveSiteCopy } from "@/lib/customization";
 import { SiteContent, type PublicEventSettings } from "./site-content";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function HomePage() {
   const settings = await getEventSettings();
   const client = await createSupabaseServerClient();
   const copyResult = client ? await client.rpc("public_site_customization") : null;
-  const copy = { ...defaultCopy, ...(copyResult?.data ?? {}) } as typeof defaultCopy;
+  const copy = resolveSiteCopy(copyResult?.data);
   const limitsResult = client ? await client.rpc("public_registration_age_limits") : null;
   const limits = limitsResult?.data as { minAge?: number; maxAge?: number } | null;
   const validLimits = !limitsResult?.error && Number.isInteger(limits?.minAge) && Number.isInteger(limits?.maxAge)

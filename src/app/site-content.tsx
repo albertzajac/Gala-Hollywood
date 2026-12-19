@@ -34,21 +34,6 @@ export type PublicEventSettings = {
 const pln = (cents: number) =>
   new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN", maximumFractionDigits: 2 }).format(cents / 100);
 
-function formattedDate(value: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("pl-PL", {
-    timeZone: "Europe/Warsaw",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
 function dateParts(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -75,6 +60,18 @@ function EventIcon({ kind }: { kind: "calendar" | "pin" }) {
   );
 }
 
+function CinemaMark({ reel = false }: { reel?: boolean }) {
+  return <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    {reel ? <>
+      <circle cx="32" cy="32" r="26" /><circle cx="32" cy="32" r="22" /><circle cx="32" cy="32" r="4" />
+      {[0, 72, 144, 216, 288].map(angle => <circle key={angle} cx="32" cy="17" r="5.5" transform={`rotate(${angle} 32 32)`} />)}
+    </> : <>
+      <path d="M32 3 58 18v28L32 61 6 46V18Z" /><path d="M32 8 53 21v22L32 56 11 43V21Z" />
+      <path d="m32 16 4.5 11 12 .8-9.2 7.7 3 11.6L32 40.7l-10.3 6.4 3-11.6-9.2-7.7 12-.8Z" fill="currentColor" stroke="none" />
+    </>}
+  </svg>;
+}
+
 function publicImageUrl(path: string | null) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base || !path) return undefined;
@@ -83,8 +80,9 @@ function publicImageUrl(path: string | null) {
 }
 
 export function SiteContent({ settings, copy }: { settings: PublicEventSettings | null; copy: typeof defaultCopy }) {
-  const [headingFirst, ...headingRest] = (settings?.event_name ?? "Hollywood Gala").split(/\s+/);
-  const date = formattedDate(settings?.starts_at ?? null);
+  const storedName = settings?.event_name?.trim() || "Gala Hollywood";
+  const displayName = storedName === "Hollywood Gala" ? "Gala Hollywood" : storedName;
+  const [headingFirst, ...headingRest] = displayName.split(/\s+/);
   const eventDate = dateParts(settings?.starts_at ?? null);
   const price = settings?.individual_price_cents;
   const heroImage = publicImageUrl(settings?.hero_image_path ?? null);
@@ -97,8 +95,8 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
     <main>
       <header className="site-header">
         <Link className="wordmark" href="#home" aria-label={copy.pageText000}>
-          <span className="wordmark-small">{copy.brandSmall}</span>
-          <span>{copy.brand}</span>
+          <span className="cinema-mark"><CinemaMark /></span>
+          <span className="wordmark-text"><span className="wordmark-small">{copy.brandSmall}</span><span>{copy.brand}</span></span>
         </Link>
         <nav aria-label={copy.pageText001}>
           <a href="#evening">{copy.navEvening}</a>
@@ -114,8 +112,8 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
       <section className="hero" id="home">
         <div className="hero-copy">
           <p className="eyebrow"><span /> {copy.ribbon}</p>
-          <h1>{headingFirst}<br /><em>{headingRest.join(" ") || "Gala"}</em></h1>
-          <p className="hero-intro">{settings?.subtitle ?? "Blask wielkiego ekranu. Magia jednej nocy."}</p>
+          <h1>{headingFirst}{headingRest.length > 0 && <><br /><em>{headingRest.join(" ")}</em></>}</h1>
+          <p className="hero-intro">{settings?.subtitle ?? "Wieczór w stylu filmowej premiery."}</p>
           <div className="hero-actions">
             {copy.moduleCta !== "false" && (settings?.registrations_open ? (
               <a className="button button-gold gala-register-cta" href="#registration">{copy.register} <span>{copy.pageText003}</span></a>
@@ -142,19 +140,16 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
           </div>
         </div>
         <div className="hero-art hero-art-picture" role="img" aria-label={copy.pageText009} style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111122, #17111177), url("${heroImage}")` } : undefined}>
-          <p className="art-caption">{copy.pageText013}</p>
         </div>
-        <div className="hero-index"><span>{copy.pageText014}</span><i />{" "}{copy.pageText015}</div>
       </section>
 
       <section className="intro-section" id="evening">
-        <div className="section-index">{copy.pageText016}{" "}<span>{copy.pageText017}</span></div>
+        <div className="section-index">{copy.pageText016}{" "}<span>{copy.introRibbon}</span></div>
         <div className="intro-copy">
-          <p className="eyebrow">{copy.introRibbon}</p>
-          <h2>{settings?.subtitle ?? copy.introTitle}</h2>
+          <h2>{copy.introTitle}</h2>
           <p>{settings?.description ?? copy.intro}</p>
         </div>
-        <div className="intro-note"><span>{copy.pageText018}<br />{copy.pageText019}</span><i>{copy.pageText020}</i><small>{copy.pageText021}<br />{copy.pageText022}</small></div>
+        <div className="intro-note" aria-hidden="true"><CinemaMark reel /></div>
       </section>
 
       <section className="details-section" id="details">
@@ -163,9 +158,8 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
           <h2>{copy.detailsTitle}</h2>
         </div>
         <div className="detail-list">
-          <article><span className="detail-number">{copy.pageText025}</span><div><h3>{copy.when}</h3><p>{date ?? "Data i godzina zostaną ogłoszone."}</p></div><b>{copy.pageText026}</b></article>
-          <article><span className="detail-number">{copy.pageText027}</span><div><h3>{copy.where}</h3><p>{[settings?.venue_name, settings?.venue_address].filter(Boolean).join(" · ") || "Miejsce wydarzenia zostanie ogłoszone."}</p></div><b>{copy.pageText028}</b></article>
-          <article><span className="detail-number">{copy.pageText029}</span><div><h3>{copy.entry}</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : `Bilet indywidualny ${pln(price)}${settings?.group_enabled ? ` · grupa ${settings.discount_threshold} osób: ${pln(settings.discount_amount_cents)} zniżki na osobę` : ""}`}</p></div><b>{copy.pageText030}</b></article>
+          <article><span className="detail-number">{copy.pageText025}</span><div><h3>{copy.entry}</h3><p>{price == null ? "Cena biletu zostanie podana wkrótce." : pln(price)}</p></div><b>{copy.pageText026}</b></article>
+          {settings?.group_enabled && <article><span className="detail-number">{copy.pageText027}</span><div><h3>{copy.discountTitle}</h3><p>Od {settings.discount_threshold} osób w grupie: {pln(settings.discount_amount_cents)} zniżki na osobę.</p></div><b>{copy.pageText028}</b></article>}
         </div>
       </section>
 
@@ -209,7 +203,7 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
           {copy.modulePrivacyPublic !== "false" && <a href="#privacy">{copy.pageText041}</a>}
           {copy.moduleTerms !== "false" && <a href="#terms">{copy.pageText042}</a>}
         </div>
-        <p className="footer-bottom">{copy.pageText043}{" "}{new Date().getFullYear()} {settings?.event_name ?? "Hollywood Gala"}{copy.pageText044}</p>
+        <p className="footer-bottom">{copy.pageText043}{" "}{new Date().getFullYear()} {copy.pageText044}</p>
       </footer>
     </main>
   );

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/security/admin-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { defaultCopy } from "@/lib/customization";
+import { resolveSiteCopy } from "@/lib/customization";
 import type { PublicEventSettings } from "../site-content";
 import { PreviewReceiver } from "./preview-receiver";
 
@@ -15,6 +15,6 @@ export default async function PreviewPage() {
     client.rpc("public_event_settings"), client.rpc("public_site_customization"),
   ]) : [{ data: null }, { data: null }];
   const settings = event.data && typeof event.data === "object" ? event.data as PublicEventSettings : null;
-  const copy = { ...defaultCopy, ...(text.data ?? {}) } as typeof defaultCopy;
+  const copy = resolveSiteCopy(text.data);
   return <PreviewReceiver settings={settings} initialCopy={copy} />;
 }

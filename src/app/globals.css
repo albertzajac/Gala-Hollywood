@@ -685,3 +685,17 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
 }
 .privacy-notice-inline strong { font: 400 20px/1.3 Georgia, serif; }
 .privacy-notice-inline p { margin: 8px 0 0; color: #d3c5b5; font: 15px/1.6 Georgia, serif; }
+
+/* Navigation and editorial illustration */
+.wordmark { display: inline-flex; align-items: center; gap: 12px; }
+.cinema-mark { width: 42px; height: 48px; color: var(--gold); display: grid; place-items: center; }
+.cinema-mark svg { width: 100%; height: 100%; }
+.wordmark-text { display: grid; gap: 5px; letter-spacing: .04em; font: 17px/1.1 Georgia, serif; }
+.wordmark-small { letter-spacing: .12em; font-size: 10px; }
+.intro-note { transform: none; border-color: #9a806077; }
+.intro-note svg { width: 75%; height: 75%; color: #92734b; }
+.hero-art-picture { border: 1px solid #c6a67455; box-shadow: 0 18px 55px #08050755; }
+@media (max-width: 600px) {
+  .cinema-mark { width: 34px; height: 40px; }
+  .wordmark-text { font-size: 15px; }
+}

@@ -1,12 +1,13 @@
 import { requireAdminApi } from "@/lib/security/admin-api";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { defaultCopy, defaultTemplate } from "@/lib/customization";
+import { defaultCopy, defaultTemplate, resolveSiteCopy } from "@/lib/customization";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const auth = await requireAdminApi(request);
   if ("response" in auth) return auth.response;
   const { data, error } = await createSupabaseAdminClient().from("site_customization").select("config").eq("id", true).single();
-  return error ? Response.json({ error: "Nie można odczytać ustawień." }, { status: 500 }) : Response.json(data.config, { headers: { "Cache-Control": "no-store" } });
+  return error ? Response.json({ error: "Nie można odczytać ustawień." }, { status: 500 }) : Response.json(
+    { ...data.config, site: resolveSiteCopy(data.config?.site) }, { headers: { "Cache-Control": "no-store" } });
 }
 export async function PUT(request: Request) {
   const auth = await requireAdminApi(request);

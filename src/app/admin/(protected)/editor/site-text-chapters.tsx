@@ -17,6 +17,9 @@ const chapters: Array<{ id: string; title: string; key?: string }> = [
 
 function chapterFor(key: string) {
   if (key.startsWith("module")) return "";
+  if (["pageText010", "pageText011", "pageText012", "pageText013", "pageText014", "pageText015",
+    "pageText017", "pageText018", "pageText019", "pageText020", "pageText021", "pageText022", "pageText029", "pageText030",
+    "formText070", "when", "where"].includes(key)) return "";
   if (key.startsWith("game")) return "game";
   if (key.startsWith("countdown")) return "countdown";
   if (key.startsWith("formText")) return "registration";
@@ -32,7 +35,7 @@ function chapterFor(key: string) {
   }
   if (["ribbon", "brand", "brandSmall", "register", "info", "about", "navEvening", "navDetails", "navContact"].includes(key)) return "home";
   if (["introRibbon", "introTitle", "intro"].includes(key)) return "evening";
-  if (["detailsTitle", "when", "where", "entry", "programTitle", "program", "groupsTitle", "groups"].includes(key)) return "details";
+  if (["detailsTitle", "when", "where", "entry", "discountTitle", "programTitle", "program", "groupsTitle", "groups"].includes(key)) return "details";
   if (["registrationTitle", "closedTitle", "registrationIntro"].includes(key)) return "registration";
   if (["rules", "privacy", "terms"].includes(key)) return "legal";
   if (["organizersTitle", "organizers", "contact"].includes(key)) return "contact";

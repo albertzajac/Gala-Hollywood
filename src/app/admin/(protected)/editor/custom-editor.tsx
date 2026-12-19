@@ -17,7 +17,7 @@ const labels: Record<string, string> = {
   navEvening: "Menu wydarzenia", navDetails: "Menu szczegółów", navContact: "Menu kontaktu",
   register: "Przycisk zapisów", info: "Przycisk informacji", about: "Link o wydarzeniu",
   introRibbon: "Napis sekcji wydarzenia", introTitle: "Tytuł sekcji wydarzenia", intro: "Opis wydarzenia",
-  detailsTitle: "Tytuł szczegółów", when: "Kiedy", where: "Gdzie", entry: "Wejście",
+  detailsTitle: "Tytuł szczegółów", when: "Kiedy", where: "Gdzie", entry: "Bilet indywidualny", discountTitle: "Zniżka grupowa",
   programTitle: "Tytuł planu", program: "Plan imprezy", groupsTitle: "Tytuł zapisów grupowych",
   groups: "Wyjaśnienie grup", registrationTitle: "Tytuł zapisów", closedTitle: "Tytuł zamkniętych zapisów",
   registrationIntro: "Opis nad zapisami", organizersTitle: "Tytuł organizatorów",

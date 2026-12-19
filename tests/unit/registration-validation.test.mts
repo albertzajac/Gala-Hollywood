@@ -48,6 +48,10 @@ test("preserves unchecked acknowledgements for the event-specific database rules
   assert.equal(parsed.privacyNoticeAcknowledged, false);
 });
 
+test("does not record a communications checkbox consent", () => {
+  assert.equal(parseRegistrationInput({ ...baseInput, communicationsConsent: true }).communicationsConsent, false);
+});
+
 test("requires a document for a minor when the event requires guardian consent", () => {
   assert.throws(() => parseRegistrationInput({ ...baseInput, age: 17 }), /dołącz zgodę/iu);
 });
