@@ -849,3 +849,6 @@ main > footer .footer-legal a:hover { color: #f3d9a6; }
 .group-info-section p { font: 400 clamp(16px, 1.3vw, 20px)/1.6 Georgia, serif; white-space: pre-wrap; margin: 0; }
 .group-info-mark { flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #806442; border-radius: 50%; color: #c6a674; font: 26px Georgia, serif; }
 @media (max-width: 760px) { .group-info-section { align-items: flex-start; padding-left: 5vw; padding-right: 5vw; } }
+
+.evening-guide-aside { display: grid; gap: clamp(14px, 2vw, 26px); min-width: 0; }
+.dj-card p { color: #f0e9de; }

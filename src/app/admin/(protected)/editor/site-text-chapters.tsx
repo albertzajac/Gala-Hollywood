@@ -35,7 +35,7 @@ function chapterFor(key: string) {
   }
   if (["ribbon", "brand", "brandSmall", "register", "info", "about", "navEvening", "navDetails", "navContact"].includes(key)) return "home";
   if (["introRibbon", "introTitle", "intro"].includes(key)) return "evening";
-  if (["detailsTitle", "when", "where", "entry", "discountTitle", "programTitle", "program", "programPending", "groupsTitle", "groups", "dresscodeTitle", "dresscode", "mapTitle", "mapLink", "mapLabel"].includes(key)) return "details";
+  if (["detailsTitle", "when", "where", "entry", "discountTitle", "programTitle", "program", "programPending", "groupsTitle", "groups", "dresscodeTitle", "dresscode", "djTitle", "djName", "mapTitle", "mapLink", "mapLabel"].includes(key)) return "details";
   if (["registrationTitle", "closedTitle", "registrationIntro"].includes(key)) return "registration";
   if (["rules", "privacy", "terms"].includes(key)) return "legal";
   if (["organizersTitle", "organizers", "contact"].includes(key)) return "contact";
@@ -71,7 +71,7 @@ export function SiteTextChapters({ copy, labels, onChange, onSection, organizerU
                 : key.startsWith("pageText") ? `Napis strony · ${fallback || key}` : key);
               return <label className="wide" key={key}>{label}
                 <textarea rows={value.length > 100 ? 4 : 2} value={value}
-                  onFocus={() => onSection(chapter.id)} onChange={e => onChange(key, e.target.value)} />
+                  onFocus={() => onSection(key === "djTitle" || key === "djName" ? "dj" : chapter.id)} onChange={e => onChange(key, e.target.value)} />
               </label>;
             })}
             {id === "contact" && organizerUpload}

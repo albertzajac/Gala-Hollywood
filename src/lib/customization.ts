@@ -145,6 +145,7 @@ export const defaultCopy = {
   programTitle: "Plan wieczoru", program: "", groupsTitle: "Jak działają zapisy grupowe",
   programPending: "Szczegółowy plan wieczoru ogłosimy wkrótce.",
   dresscodeTitle: "Dress code", dresscode: "Strój balowy, elegancki. Panie zapraszamy w eleganckich sukniach lub kreacjach wieczorowych, panów w garniturach lub smokingach.",
+  djTitle: "DJ wieczoru", djName: "Tobiasz Jaromin",
   mapTitle: "Jak do nas trafić", mapLink: "Otwórz wskazówki dojazdu", mapLabel: "Mapa miejsca wydarzenia",
   groups: "Wybierz zapis grupowy i podaj wspólną nazwę grupy. Po osiągnięciu wymaganego progu uczestnicy otrzymają zniżkę na bilet.",
   registrationTitle: "Zapisy na wydarzenie", closedTitle: "Zapisy są obecnie zamknięte.",

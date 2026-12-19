@@ -21,6 +21,7 @@ const labels: Record<string, string> = {
   detailsTitle: "Tytuł szczegółów", when: "Kiedy", where: "Gdzie", entry: "Bilet indywidualny", discountTitle: "Zniżka grupowa",
   programTitle: "Tytuł planu", program: "Plan imprezy", groupsTitle: "Tytuł zapisów grupowych",
   programPending: "Informacja o planie przed ogłoszeniem", dresscodeTitle: "Tytuł sekcji stroju", dresscode: "Opis stroju / dress code (puste pole ukrywa sekcję)",
+  djTitle: "Tytuł sekcji DJ", djName: "Nazwa DJ-a (puste pole ukrywa sekcję)",
   mapTitle: "Tytuł mapy", mapLink: "Tekst przycisku dojazdu", mapLabel: "Opis mapy dla czytników ekranu",
   groups: "Wyjaśnienie grup", registrationTitle: "Tytuł zapisów", closedTitle: "Tytuł zamkniętych zapisów",
   registrationIntro: "Opis nad zapisami", organizersTitle: "Tytuł organizatorów",
