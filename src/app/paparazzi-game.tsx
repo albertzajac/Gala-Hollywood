@@ -766,7 +766,7 @@ const keys: Record<string, Action> = {
   ArrowLeft:"left", ArrowRight:"right", ArrowUp:"jump", " ":"jump", a:"left", d:"right", w:"jump",
 };
 
-export function PaparazziGame({copy}: {copy: typeof defaultCopy}) {
+function ClassicRunner({copy}: {copy: typeof defaultCopy}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const area=useRef<HTMLDivElement>(null);
   const world=useRef<RunnerWorld>(freshWorld());
@@ -922,7 +922,7 @@ export function PaparazziGame({copy}: {copy: typeof defaultCopy}) {
     pointer.current=null;
   }
 
-  return <section className="gh-pap-section" id="game" aria-labelledby="paparazzi-title">
+  return <section className="gh-pap-section" id="gh-classic" aria-labelledby="paparazzi-title">
     <style>{gameCss}</style>
     <div className="gh-pap-kicker">{copy.gameKicker}</div>
     <h2 id="paparazzi-title">{copy.gameTitle.endsWith("paparazzi") ?
@@ -979,3 +979,1100 @@ export function PaparazziGame({copy}: {copy: typeof defaultCopy}) {
     </details>
   </section>;
 }
+
+
+// DUBLER — zegar planu biegnie wyłącznie w ruchu. Współrzędne sceny 960 × 600.
+type Spot = { x:number; y:number };
+type Screen = "poster" | "live" | "pause" | "caught" | "wrap" | "cover";
+type Prop = Spot & { r:number; kind:"palm"|"pool"|"table"|"column" };
+type Lens = Spot & { base:number; arc:number; rate:number; radius:number; half:number; rail:number; phase:number };
+type SetPlan = {
+  title:string; floor:string; carpet:string; neon:string; tip:string;
+  stars:Spot[]; props:Prop[]; lenses:Lens[];
+};
+const spot=(x:number,y:number):Spot=>({x,y});
+const prop=(x:number,y:number,r:number,kind:Prop["kind"]="palm"):Prop=>({x,y,r,kind});
+function lens(x:number,y:number,deg:number,arc:number,rate:number,radius:number,half:number,rail=0,phase=0):Lens {
+  return {x,y,base:deg*tau/360,arc:arc*tau/360,rate,radius,half:half*tau/360,rail,phase};
+}
+const sets:SetPlan[]=[
+  {
+    title:"Hotel Aurora", floor:"#273244", carpet:"#8f1736", neon:"#ffc26e",
+    tip:"Zbierz 3 złote gwiazdy i dotrzyj do wyjścia VIP. Gdy stoisz, czas też stoi.",
+    stars:[spot(175,147),spot(476,458),spot(779,146)],
+    props:[prop(245,302,42),prop(476,246,64,"pool"),prop(708,304,42),prop(153,465,32,"table"),prop(804,459,32,"table")],
+    lenses:[lens(310,73,92,55,.93,327,18),lens(636,529,-95,65,.93,346,19,0,1.3)]
+  },{
+    title:"Klub Szafir",floor:"#132e43",carpet:"#234887",neon:"#62dbff",
+    tip:"Kolumny zasłaniają obiektywy. Schowaj się za jedną, żeby zgubić celownik.",
+    stars:[spot(156,460),spot(384,135),spot(590,464),spot(806,144)],
+    props:[prop(252,218,49,"column"),prop(252,388,36,"table"),prop(480,298,58,"pool"),
+      prop(708,212,36,"table"),prop(708,382,49,"column"),prop(118,102,32),prop(852,510,32)],
+    lenses:[lens(90,203,22,55,.94,337,19),lens(530,65,90,52,1.22,302,22,118,2.4),lens(827,425,193,58,.92,385,20,0,.7)]
+  },{
+    title:"Ogród na dachu",floor:"#133936",carpet:"#12635c",neon:"#7cffc4",
+    tip:"Fotografowie na szynach zmieniają pozycję. Spójrz na trasę przed ruchem.",
+    stars:[spot(156,136),spot(296,467),spot(656,132),spot(795,464)],
+    props:[prop(277,174,45),prop(680,426,45),prop(472,301,71,"pool"),prop(483,100,30,"table"),
+      prop(477,498,30,"table"),prop(155,352,35),prop(810,248,35)],
+    lenses:[lens(242,525,-84,49,1.38,344,22,132,.3),lens(681,75,93,45,1.13,340,21,140,1.9),
+      lens(480,300,0,180,.93,405,20,0,.2)]
+  },{
+    title:"Kino Imperial",floor:"#39213f",carpet:"#8d245a",neon:"#ff91cc",
+    tip:"Każda gwiazda odnawia jednego dublera. Użyj go jeszcze przed wejściem w światło.",
+    stars:[spot(150,459),spot(365,116),spot(483,304),spot(615,472),spot(801,138)],
+    props:[prop(194,216,39),prop(782,384,39),prop(346,295,47,"column"),prop(622,311,47,"column"),
+      prop(510,130,38,"table"),prop(447,477,38,"table")],
+    lenses:[lens(290,522,-86,74,1.17,355,23),lens(681,78,101,77,1.02,375,21,0,1),
+      lens(66,120,40,47,1.36,372,20,0,2.2),lens(889,467,215,55,1.39,355,23,0,4.1)]
+  },{
+    title:"Bal pod gwiazdami",floor:"#231934",carpet:"#aa2639",neon:"#ffce69",
+    tip:"Ostatnia scena. Wybierz kolejność gwiazd, oszukaj obiektywy i zgarnij okładkę.",
+    stars:[spot(130,131),spot(226,468),spot(482,137),spot(713,470),spot(832,134)],
+    props:[prop(216,282,40,"column"),prop(744,282,40,"column"),prop(480,310,67,"pool"),
+      prop(336,165,36),prop(622,165,36),prop(379,436,30,"table"),prop(582,436,30,"table")],
+    lenses:[lens(286,62,90,55,1.3,370,23,116,1),lens(676,62,94,58,1.3,370,23,116,4),
+      lens(482,536,-90,76,1.48,402,23,168,2.3),lens(480,310,0,180,1.22,434,20,0,2.6),
+      lens(886,393,187,57,1.1,324,20,0,.3)]
+  }
+];
+const VIP=spot(891,300);
+const distance=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v:number,lo:number,hi:number)=>min(hi,max(lo,v));
+const maskTime=1.6;
+type CaptureEvent="star"|"mask"|"photo"|"open"|"clear";
+function beginTake(index:number,single=false) {
+  const set=sets[index];
+  return {index,set,limit:single?1:3,actor:spot(76,300),clock:0,walk:0,focus:0,hits:0,safe:0,
+    found:set.stars.map(()=>false),count:0,charge:true,mask:0,ghost:spot(0,0),won:false,
+    trail:[] as Spot[],fx:[] as (Spot & {age:number;type:CaptureEvent})[],flash:0,
+    points:0,tricks:0};
+}
+type Take=ReturnType<typeof beginTake>;
+function exposureTime(w:Take) { return .97-w.index*.1; }
+function cameraPose(w:Take,l:Lens) {
+  const x=l.x+sin(w.clock*.88+l.phase)*l.rail, y=l.y;
+  const angle=w.mask>0 ? Math.atan2(w.ghost.y-y,w.ghost.x-x) :
+    l.base+(l.arc>3 ? w.clock*l.rate+l.phase : l.arc*sin(w.clock*l.rate+l.phase));
+  return {x,y,angle};
+}
+// Analytic ray intersections are shared by the beams, the focus meter and the cover.
+function beamLength(p:Spot,dx:number,dy:number,range:number,props:Prop[]) {
+  let nearest=range;
+  if(dx>0) nearest=min(nearest,(934-p.x)/dx);
+  if(dx<0) nearest=min(nearest,(26-p.x)/dx);
+  if(dy>0) nearest=min(nearest,(568-p.y)/dy);
+  if(dy<0) nearest=min(nearest,(32-p.y)/dy);
+  for(const a of props) {
+    const x=a.x-p.x, y=a.y-p.y, along=x*dx+y*dy, cross=x*dy-y*dx;
+    if(along<=0 || abs(cross)>=a.r || x*x+y*y<a.r*a.r) continue;
+    nearest=min(nearest,along-Math.sqrt(a.r*a.r-cross*cross));
+  }
+  return nearest;
+}
+function sees(w:Take,l:Lens) {
+  if(w.mask>0 || w.safe>0) return false;
+  const p=cameraPose(w,l), d=distance(p,w.actor);
+  if(d<1) return true;
+  const dx=(w.actor.x-p.x)/d,dy=(w.actor.y-p.y)/d;
+  return dx*cos(p.angle)+dy*sin(p.angle)>=cos(l.half) && d<=beamLength(p,dx,dy,l.radius,w.set.props);
+}
+function flare(w:Take,p:Spot,type:CaptureEvent) {
+  w.fx.push({x:p.x,y:p.y,age:0,type});
+}
+function bodyDouble(w:Take) {
+  if(!w.charge || w.mask>0 || w.hits>=w.limit || w.won) return false;
+  w.ghost={...w.actor};
+  w.mask=maskTime; w.charge=false; w.focus=0; w.tricks++;
+  flare(w,w.ghost,"mask"); return true;
+}
+function takeStep(w:Take,dir:Spot,dt:number) {
+  const magnitude=Math.hypot(dir.x,dir.y);
+  if(w.won || w.hits>=w.limit || !magnitude || dt<=0) return;
+  const dx=dir.x/magnitude,dy=dir.y/magnitude;
+  const stride=dt*153*min(1,magnitude);
+  const a=w.actor;
+  const next=spot(clamp(a.x+dx*stride,49,911),clamp(a.y+dy*stride,60,540));
+  for (const p of w.set.props) {
+    const d=distance(next,p), r=p.r+15;
+    if(d<r && d>0) {
+      next.x=p.x+(next.x-p.x)*r/d;
+      next.y=p.y+(next.y-p.y)*r/d;
+    }
+  }
+  next.x=clamp(next.x,49,911); next.y=clamp(next.y,60,540);
+  const travel=distance(next,a);
+  if(travel<.001) return;
+  w.clock+=dt; w.walk+=travel; w.actor=next;
+  if(!w.trail.length || distance(w.trail[0],a)>5) {
+    w.trail.unshift(a); if(w.trail.length>13) w.trail.pop();
+  }
+  w.safe=max(0,w.safe-dt); w.mask=max(0,w.mask-dt);
+  const seen=w.set.lenses.some(l=>sees(w,l));
+  w.focus=clamp(w.focus+(seen?dt/exposureTime(w):-dt*2.7),0,1);
+  if(w.focus>=1) {
+    w.hits++; w.focus=0; w.flash=1; w.safe=1.6;
+    flare(w,next,"photo");
+    if(w.hits===w.limit) return;
+  }
+  w.set.stars.forEach((s,i)=>{
+    if(!w.found[i] && distance(next,s)<39) {
+      w.found[i]=true; w.count++; w.charge=true; w.points+=250;
+      flare(w,s,"star");
+      if(w.count===w.found.length) flare(w,VIP,"open");
+    }
+  });
+  if(w.count===w.found.length && distance(next,VIP)<43) {
+    w.won=true;
+    w.points+=max(0,Math.round(1000-30*w.clock))+(2-w.hits)*350;
+    flare(w,VIP,"clear");
+  }
+}
+function stepFilm(w:Take,dir:Spot,dt:number) {
+  let left=min(dt,.108);
+  while(left>.000001) {
+    const tick=min(left,1/100);
+    takeStep(w,dir,tick); left-=tick;
+  }
+}
+const awardsKey="gala-hollywood.dubler.1";
+function loadAwards():number[] {
+  try {
+    const raw=JSON.parse(localStorage.getItem(awardsKey)||"[]");
+    return sets.map((_,i)=>Number.isInteger(raw[i]) && raw[i]>0 && raw[i]<=4000 ? raw[i] : 0);
+  } catch { return sets.map(()=>0); }
+}
+
+// Plakat i wydanie specjalne magazynu. Własne ilustracje wektorowe, bez plików zewnętrznych.
+const ivory="#fff2cd", brass="#ffca70", ice="#70ffec", danger="#ff4150", ink="#110f22";
+function shape(c:Ctx,d:string,fill:Paint) {
+  c.fillStyle=fill; c.fill(new Path2D(d));
+}
+function ring(c:Ctx,p:Spot,r:number,color:Paint,width:number,fraction=1,angle=-tau/4) {
+  c.beginPath(); c.arc(p.x,p.y,r,angle,angle+tau*fraction); c.strokeStyle=color; c.lineWidth=width; c.stroke();
+}
+function textAt(c:Ctx,s:string,x:number,y:number,font:string,color:Paint,align:CanvasTextAlign="center",limit=960) {
+  c.font=font; c.fillStyle=color; c.textAlign=align; c.fillText(s,x,y,limit);
+}
+function celebrity(c:Ctx,echo:boolean) {
+  const dark=echo?"#132042":"#160e23", shadow=echo?"#24516a":"#692035";
+  const skin=echo?"#73f3e3":"#ffad6e", hot=echo?"#52edfa":"#ff573f";
+  const light=echo?"#acf9ef":"#ffdf95";
+  const tux=echo?gradient(c,0,125,50,365,"#367994","#151e3b"):gradient(c,0,100,30,344,"#fff5ba","#e88856","#7e1d3f");
+  // Shoulders, shirt and satin lapels.
+  shape(c,"M-60 90L-95 119Q-198 132-256 181L-314 358H318L244 182Q201 138 80 116L51 80Z",dark);
+  shape(c,"M-75 105L-95 127Q-211 144-251 188L-287 352H16L-30 177Z",tux);
+  shape(c,"M64 103Q214 134 245 184L300 354H-16L33 159Z",tux);
+  shape(c,"M-62 102L-146 154L-106 169L-152 189L-4 351L102 199L76 174L112 162L53 110Z",dark);
+  shape(c,"M-73 95L-30 166L-9 282L58 128L36 91Z",light);
+  poly(c,shadow,-74,97,-35,178,-82,139,-92,123);
+  poly(c,shadow,40,104,66,133,18,187,4,150);
+  poly(c,shadow,-69,0,43,43,35,119,-18,158,-68,112);
+  poly(c,dark,-68,4,35,65,-10,145,-72,108);
+  shape(c,"M-96 130L-65 185L-121 149L-151 153Z M60 126L18 225L90 154Z",shadow);
+  shape(c,"M-17 172L-59 155L-52 192L-17 181L14 199L21 158Z",dark);
+  box(c,-25,168,15,19,shadow,4);
+  line(c,hot,4,124,224,177,214);
+  poly(c,hot,125,222,140,200,153,208,166,193,177,213);
+  // Hair, skin, profile, hard rim lighting.
+  shape(c,"M-94 -54Q-99 -142-15 -144L66 -116L76 -39L71 -2L85 33L72 40L68 78L41 116Q3 115-45 87L-85 21Z",skin);
+  shape(c,"M-91 -83L31 -94L-39 -33L-25 16L10 34L-6 55L39 108L-29 85L-68 48L-91 10Z",hot);
+  shape(c,"M-67 -40L-13 40L-30 75L3 101L-49 84L-77 31Z",shadow);
+  poly(c,light,73,-46,70,-8,84,33,66,30,53,-15);
+  poly(c,shadow,48,20,45,38,77,38,66,31,56,30);
+  poly(c,dark,17,56,39,55,60,54,43,60,29,60);
+  poly(c,light,28,66,54,62,38,71);
+  poly(c,shadow,18,88,45,102,66,77,42,115,-12,99);
+  shape(c,"M-85 12Q-131 -28-110 -91L-127 -112L-99 -109Q-89 -146-51 -152L-67 -173Q-23 -160 23 -187L16 -170Q97 -189 111 -126L104 -133Q117 -97 76 -80L59 -95Q30 -80-3 -84L15 -94Q-49 -95-62 -54L-54 -19L-65 12Z",dark);
+  shape(c,"M-110 -91Q-89 -146-39 -143L-49 -159Q-21 -146 22 -175L12 -159Q88 -184 108 -126Q65 -152 34 -143Q-6 -133-47 -135Z",shadow);
+  shape(c,"M-90 -116Q-30 -157 38 -147Q88 -169 107 -128Q80 -154 46 -143Q-22 -131-90 -116Z",hot);
+  shape(c,"M-68 -21Q-104 -54-96 0Q-86 36-67 28L-71 10Z",hot);
+  shape(c,"M-72 -11Q-96 -32-86 3L-78 -3L-75 15Z",shadow);
+  // City lights reflected in the glasses.
+  line(c,dark,10,-79,-31,-45,-22,69,-32);
+  shape(c,"M-54 -35Q-8 -44 28 -34L39 -34L91 -42Q93 10 69 14Q46 17 38 -20L28 -20Q24 15-6 21Q-45 26-54 -35Z",dark);
+  const lensFill=gradient(c,0,-34,3,14,echo?"#52edfa":"#ed4d48","#461c50","#15112d");
+  shape(c,"M-45 -30Q-12 -37 21 -29Q20 9-9 14Q-41 15-45 -30Z M45 -31L84 -36Q84 7 68 8Q50 9 45 -31Z",lensFill);
+  for(const x of [-36,-27,-20,-16,-7,4,51,59,68,73]) {
+    const h=7+abs(sin(x*9))*14; box(c,x,-h,5,h,dark);
+    line(c,brass,1,x,-h,x+4,-h);
+  }
+  poly(c,light,-43,-29,-24,-31,-39,-18);
+  line(c,light,2,46,-31,81,-36);
+  shine(c,81,-35,11,ivory);
+}
+function posterCamera(c:Ctx,x:number,y:number,k:number,tilt:number) {
+  c.save(); c.translate(x,y); c.scale(k,k); c.rotate(tilt);
+  const dark="#0c0b19";
+  box(c,-105,-50,210,134,dark,12); box(c,-50,-67,86,20,dark,7);
+  box(c,-89,-111,59,53,dark,5); box(c,-81,-103,43,24,ivory,2);
+  box(c,65,-57,19,8,"#9f3650");
+  line(c,"#a44052",3,-105,-34,-105,-46,-32,-46);
+  oval(c,6,9,65,65,"#561c35"); oval(c,6,10,60,60,dark);
+  ring(c,spot(6,10),48,"#313055",3);
+  oval(c,6,10,42,42,gradient(c,0,-40,0,50,"#b4355b","#271e4d","#0a0a17"));
+  oval(c,3,9,29,29,dark); oval(c,-11,-4,9,8,"#8cb9d4");
+  glow(c,-62,-90,85,"#ffdf917d"); shine(c,-62,-90,41);
+  c.restore();
+}
+function keyArt(c:Ctx,x:number,y:number,k:number) {
+  c.save(); c.translate(x,y); c.scale(k,k);
+  glow(c,0,0,580,"#ed334bb5");
+  oval(c,24,-14,238,238,gradient(c,0,-245,0,148,"#fff3b1","#ffae62","#f73546","#691332"));
+  for(let i=0;i<50;i++) {
+    const x=(i*173)%948-476,y=21-(i*41)%114;
+    box(c,x,y,23,298,"#571a36");
+    for(let v=0;v<8;v++) box(c,x+3+(v%3)*6,y+5+7*v,3,2,brass);
+  }
+  for(const s of [-1,1]) {
+    poly(c,"#ffe7a72b",s*195,136,s*200,138,-s*360,-394,-s*476,-394);
+    palm(c,s*222,-58,1.34,s);
+  }
+  c.save(); c.translate(104,1); c.scale(-.95,.96); c.rotate(.06); celebrity(c,true); c.restore();
+  c.save(); c.translate(-54,-4); c.rotate(-.07); celebrity(c,false); c.restore();
+  posterCamera(c,-293,240,1.07,-.24); posterCamera(c,223,227,1.17,.23);
+  posterCamera(c,87,309,.85,-.13);
+  c.restore();
+}
+function poster(c:Ctx,width:number,height:number,portrait:boolean) {
+  box(c,0,0,width,height,gradient(c,0,0,width,height,"#0e1020","#501328","#ce3440","#100f26"));
+  const x=width*(portrait?.53:.726),y=height*(portrait?.34:.454);
+  for(let i=0;i<108;i++) {
+    const u=i*249.1%width,v=i*i*35.7%height;
+    if(i%11===0) shine(c,u,v,3,ivory);
+    else oval(c,u,v,.85,.85,"#ffcb94af");
+  }
+  keyArt(c,x,y,portrait?min(width/570,height/800):min(width/925,height/549));
+  if(!portrait) box(c,0,0,width*.73,height,gradient(c,0,0,width*.73,0,"#0e0e1efe","#150e20fc","#220e1edb","#35112200"));
+  box(c,0,0,width,height,gradient(c,0,height*(portrait?.39:.70),0,height,ink+"00","#100e1bd9","#100e19"));
+  if(portrait) box(c,0,height*.68,width,height*.32,"#100e19");
+  let seed=248;
+  for(let i=0;i<13000;i++) {
+    seed=(seed*16807)%2147483647;
+    const px=seed%width; seed=(seed*16807)%2147483647;
+    box(c,px,seed%height,1,1,i%3?"#ffecd10e":"#0000001a");
+  }
+}
+function makeCover(scores:number[],gold=false) {
+  const paper=document.createElement("canvas"); paper.width=1080; paper.height=1440;
+  const c=paper.getContext("2d"); if(!c) return;
+  const total=scores.reduce((a,b)=>a+b,0);
+  box(c,0,0,1080,1440,gold?gradient(c,0,0,0,1440,"#110e18","#ac6a28","#150d15"):gradient(c,0,0,0,1440,"#300c21","#fd553d","#130e23"));
+  textAt(c,gold?"G A L A   H O L L Y W O O D     /     Z Ł O T E   W Y D A N I E":"G A L A   H O L L Y W O O D      /      W Y D A N I E   S P E C J A L N E",540,78,"bold 25px Arial",ivory);
+  textAt(c,"BŁYSK",540,341,"bold 304px Georgia, serif",ivory,"center",988);
+  keyArt(c,550,750,1.82);
+  box(c,0,925,1080,530,gradient(c,0,925,0,1390,"#0d0a1900","#130d1eea","#100b18"));
+  if(gold) {
+    c.save(); c.globalCompositeOperation="color";box(c,0,0,1080,1440,"#f6ba50");c.restore();
+    for(let i=0;i<5;i++)star(c,438+i*51,1022,22,brass);
+    c.strokeStyle=brass;c.lineWidth=7;c.strokeRect(12,12,1056,1416);
+  }
+  textAt(c,gold?"POZA KADREM":"GWIAZDA NOCY",540,1164,"italic bold 118px Georgia, serif",ivory,"center",970);
+  textAt(c,gold?"Jedno ujęcie. Pięć scen. Zero zdjęć.":"Pięć scen. Jedna twarz. Kto był dublerem?",540,1238,"italic 45px Georgia, serif",ivory);
+  line(c,brass,2,78,1294,1002,1294);
+  textAt(c,"D U B L E R    /    05",78,1360,"bold 30px Arial",brass,"left");
+  textAt(c,total+" PKT",997,1360,"bold 40px Arial",ivory,"right");
+  c.strokeStyle=brass; c.lineWidth=3; c.strokeRect(27,27,1026,1386);
+  const a=document.createElement("a"); a.download=gold?"Blysk-Zlota-Edycja.png":"Blysk-Gala-Hollywood.png"; a.href=paper.toDataURL("image/png"); a.click();
+}
+
+// Scenografia. Kosztowne, nieruchome odbicia i dekoracje rysujemy raz na scenę.
+const hallCache=new WeakMap<HTMLCanvasElement,{index:number;tall:boolean;paper:HTMLCanvasElement}>();
+
+function stageFloor(c:Ctx,w:Take,tall:boolean) {
+  const {floor,carpet,neon}=w.set;
+  const edge="#e6ab61";
+  box(c,0,0,960,600,"#090d19");
+  box(c,18,24,924,552,gradient(c,0,0,940,590,"#101021",floor,"#171727",floor,"#110e21"),24);
+  c.save();
+  c.beginPath(); c.rect(23,29,914,542); c.clip();
+  // Marble inlay, reflections, and the long runner through the ballroom.
+  for(let i=-6;i<22;i++) {
+    line(c,"#fbd69914",1,i*70,0,i*70+600,600);
+    line(c,"#fff1c116",1,i*70,0,i*70-600,600);
+  }
+  for(const s of [-1,1]) {
+    const y=300+s*240;
+    line(c,edge+"77",2,48,y,912,y);
+    line(c,edge+"44",1,48,y-s*6,912,y-s*6);
+    for(let i=0;i<18;i++) {
+      const x=75+i*48;
+      poly(c,edge+"91",x,y-4,x+4,y,x,y+4,x-4,y);
+    }
+    for(let i=0;i<5;i++) {
+      const x=84+i*198;
+      glow(c,x,y,120,neon+"35");
+      poly(c,gradient(c,x,y,x,y-s*139,neon+"33",neon+"00"),x-13,y,x+13,y,x+74,y-s*139,x-74,y-s*139);
+    }
+  }
+  if(w.index===2 || w.index===4) {
+    for(let i=0;i<116;i++){
+      const x=20+(i*137)%920,y=(i*173)%554+22;
+      oval(c,x,y,1,1,"#e1fff272");
+      if(i%14===1) shine(c,x,y,4,neon);
+    }
+  }
+  box(c,0,222,960,156,gradient(c,0,220,0,380,"#160d21",carpet,carpet,carpet,"#140b1a"));
+  for(const y of [228,235,365,372]) line(c,edge+"bd",1.3,0,y,960,y);
+  for(let i=0;i<41;i++) for(const y of [243,357]) star(c,12+24*i,y,3.8,brass+"88");
+  const center=spot(480,300);
+  for(let i=0;i<48;i++) {
+    const a=i/48*tau, r=i%2===0?175:148;
+    poly(c,"#ffc67412",480+87*cos(a-.1),300+87*sin(a-.1),480+cos(a)*r,300+sin(a)*r,480+87*cos(a+.1),300+87*sin(a+.1));
+  }
+  for(const r of [90,95,148,174,179]) ring(c,center,r,brass+"55",r===174?2:.85);
+  star(c,480,300,93,brass+"30");
+  for(const l of w.set.lenses) if(l.rail) {
+    line(c,"#080614",8,l.x-l.rail,l.y,l.x+l.rail,l.y);
+    line(c,"#df806dbd",1.7,l.x-l.rail,l.y,l.x+l.rail,l.y);
+    for(const sign of [-1,1]) oval(c,l.x+sign*l.rail,l.y,5,5,"#ffd194");
+  }
+  for(const a of w.set.props) {
+    const {x,y,r}=a;
+    const dx=tall?1:0,dy=tall?0:1;
+    oval(c,x+dx*13,y+dy*13,r+4,r+4,"#07061799");
+    glow(c,x,y,r*1.72,"#080510e0");
+    oval(c,x,y,r+3,r+3,"#100e1a");
+    oval(c,x,y,r,r,gradient(c,x-r,y-r,x+r,y+r,"#fff4c2","#bb6d46","#562843","#e79852"));
+    oval(c,x,y,r-5,r-5,"#171726");
+    if(a.kind==="pool") {
+      const sea=gradient(c,x,y-r,x,y+r,"#06324e","#12a0ad","#16334e");
+      oval(c,x,y,r-7,r-7,sea);
+      for(let j=0;j<20;j++) {
+        const angle=j*tau/20;
+        const u=x+cos(angle)*(r-15),v=y+sin(angle)*(r-15);
+        oval(c,u,v,3,3,"#d4ffffda");
+        line(c,"#a4faff73",1,x,y,u,v);
+      }
+      for(const size of [r-12,r-21,26]) ring(c,a,size,"#c5fcff99",1.5);
+      oval(c,x,y,20,20,brass); oval(c,x,y,17,17,"#0a6b8f");
+      glow(c,x,y,r,"#80fffcd1"); star(c,x,y,14,ivory);
+    } else if(a.kind==="table") {
+      oval(c,x,y,r-6,r-6,gradient(c,x-r,y-r,x+r,y+r,"#fff2c4","#bb7292","#803859"));
+      for(const side of [-1,1]) {
+        oval(c,x+side*13,y,8,8,ivory); oval(c,x+side*13,y,5,5,"#edcc9d");
+        oval(c,x+side*10,y+side*13,4,4,"#b42046");
+      }
+      oval(c,x,y,6,6,"#67234b"); glow(c,x,y,17,"#ffef9af2"); shine(c,x,y,7);
+    } else if(a.kind==="palm") {
+      for(let j=0;j<15;j++) {
+        const u=j*2.39; c.save(); c.translate(x,y); c.rotate(u);
+        const size=r*(j<7?1.06:.71);
+        shape(c,"M0 0 Q"+(-size*.38)+" "+(-size*.68)+" 0 "+(-size)+" Q"+(size*.45)+" "+(-size*.34)+" 0 0Z",
+          gradient(c,0,-size,0,0,j%2?"#4ba77e":"#1c7d66","#053335"));
+        line(c,"#a1ee9388",1.2,0,-3,0,-size*.88); c.restore();
+      }
+      oval(c,x,y,4,4,"#73b685");
+    } else {
+      for(let j=0;j<16;j++) {
+        const u=j/16*tau;
+        oval(c,x+cos(u)*(r-10),y+sin(u)*(r-10),6,6,"#9c6654");
+      }
+      oval(c,x,y,r-11,r-11,gradient(c,x-r,y-r,x+r,y+r,"#fff6ce","#bf8967","#f2deaa"));
+      ring(c,a,r-18,"#aa7253",2);
+      star(c,x,y,r-22,"#976146");
+    }
+  }
+  c.restore();
+  for(let i=0;i<2;i++) {
+    c.strokeStyle=i?"#dba364":"#714157"; c.lineWidth=i?2:6;
+    c.beginPath(); c.roundRect(21+i*5,27+i*5,918-i*10,546-i*10,18); c.stroke();
+  }
+  for(let i=0;i<12;i++) for(const side of [-1,1]) {
+    const x=57+i*77,y=300+side*281;
+    box(c,x-27,y-8,54,16,"#321c30",4);
+    box(c,x-22,y-3,44,6,neon,3); glow(c,x,y,42,neon+"66");
+  }
+  for(const x of [18,942]) for(let i=0;i<8;i++) {
+    const y=56+i*70;
+    if(abs(y-300)<81) continue;
+    box(c,x-12,y-27,24,54,"#563145",3);
+    box(c,x-5,y-21,10,42,neon,2); glow(c,x,y,45,neon+"55");
+  }
+}
+function drawLens(c:Ctx,w:Take,l:Lens) {
+  const p=cameraPose(w,l),active=sees(w,l);
+  const color=w.mask>0?ice:active?"#ff6441":danger;
+  const dist=w.mask>0?distance(p,w.ghost):l.radius;
+  const half=w.mask>0?.06:l.half, angle=p.angle;
+  const rays=42;
+  c.beginPath(); c.moveTo(p.x,p.y);
+  for(let i=0;i<=rays;i++) {
+    const a=angle-half+2*half*i/rays,dx=cos(a),dy=sin(a);
+    const r=w.mask>0?dist:beamLength(p,dx,dy,dist,w.set.props);
+    c.lineTo(p.x+dx*r,p.y+dy*r);
+  }
+  c.closePath();
+  const g=c.createRadialGradient(p.x,p.y,5,p.x,p.y,max(6,dist));
+  g.addColorStop(0,color+"d0"); g.addColorStop(.35,color+(active?"ba":"77")); g.addColorStop(1,color+"21");
+  c.fillStyle=g; c.fill(); c.strokeStyle=color+(active?"ff":"bb"); c.lineWidth=active?2.6:1.55; c.stroke();
+  if(active) {
+    c.setLineDash([6,6]); line(c,"#fff1bb",1.8,p.x,p.y,w.actor.x,w.actor.y); c.setLineDash([]);
+  }
+  
+  c.save();c.translate(p.x,p.y);c.rotate(angle);
+  oval(c,0,0,26,21,"#1008199c");
+  oval(c,-4,0,13,22,"#301c36");
+  box(c,6,-14,18,28,"#090b1a",4);
+  box(c,14,-11,11,22,"#635173",3);
+  box(c,22,-9,6,18,"#130e28",2);
+  box(c,25,-7,4,14,color,2);
+  oval(c,-7,0,16,16,"#0a0916");
+  oval(c,-9,0,12,12,"#4e3552");
+  oval(c,-9,0,9,9,"#1b1529");
+  line(c,color,2,-1,-11,1,10);
+  glow(c,27,0,24,color+"ae");
+  c.restore();
+
+}
+function lead(c:Ctx,w:Take,p:Spot,ghost:boolean,tall:boolean,walking:boolean) {
+  const cyan=ghost || w.safe>0;
+  c.save(); c.translate(p.x,p.y);
+  if(tall)c.rotate(-Math.PI/2);
+  if(ghost) c.globalAlpha=.73;
+  const step=ghost||!walking?0:sin(w.walk/5);
+  oval(c,0,6,25,11,"#07071891");
+  glow(c,0,-6,51,cyan?"#47ffe985":"#fdf2d747");
+  ring(c,spot(0,0),24,cyan?ice:"#fff1ca",2);
+  for(const s of [-1,1]) {
+    line(c,ink,9,s*7,-7,s*8,7+s*step*6);
+    line(c,ivory,3,s*8,9+s*step*6,s*12,9+s*step*6);
+    line(c,cyan?ice:ivory,9,s*12,-20,s*18,-8-s*step*6);
+    oval(c,s*18,-6-s*step*6,4,4,cyan?ice:"#eb8b59");
+  }
+  poly(c,cyan?ice:"#fff7df",-16,-24,0,-29,16,-24,12,-2,0,-5,-12,-2);
+  poly(c,ink,-10,-24,0,-6,10,-24);
+  poly(c,"#ed3048",-6,-22,5,-17,5,-23,-6,-17);
+  oval(c,0,-34,14,15,cyan?"#8af9ff":"#ffb170");
+  shape(c,"M-14 -34Q-21 -48-4 -51L-10 -56Q1 -53 6 -54Q23 -51 13 -34L8 -42L-10 -40Z",ink);
+  line(c,ink,3,-14,-35,14,-35);
+  for(const s of [-1,1]) {
+    oval(c,6*s,-34,5.6,4.4,ink); oval(c,6*s-2,-35,1.3,1.3,ivory);
+  }
+  if(!ghost) {
+    poly(c,ivory,-6,-64,6,-64,0,-57);
+    if(w.focus>0) {
+      ring(c,spot(0,-15),45,"#140b19b0",8); ring(c,spot(0,-15),45,danger,6,w.focus);
+      for(const s of [-1,1]) for(const u of [-1,1]) line(c,ivory,2.7,s*34,-15+u*21,s*34,-15+u*34,s*21,-15+u*34);
+    }
+  } else ring(c,spot(0,-15),40,ice,4,w.mask/maskTime);
+  c.restore();
+}
+function drawTake(c:Ctx,w:Take,tall:boolean,t:number,moving:boolean) {
+  const {width,height}=c.canvas;
+  const k=width/(tall?600:960);
+  c.setTransform(1,0,0,1,0,0);
+  let layer=hallCache.get(c.canvas);
+  if(!layer || layer.index!==w.index || layer.tall!==tall || layer.paper.width!==width || layer.paper.height!==height) {
+    const paper=document.createElement("canvas"); paper.width=width; paper.height=height;
+    const b=paper.getContext("2d")!;
+    b.setTransform(k,0,0,height/(tall?960:600),0,0);
+    if(tall){ b.translate(600,0); b.rotate(Math.PI/2); }
+    stageFloor(b,w,tall);
+    layer={index:w.index,tall,paper}; hallCache.set(c.canvas,layer);
+  }
+  c.drawImage(layer.paper,0,0);
+  c.save();
+  c.scale(k,height/(tall?960:600));
+  if(tall){ c.translate(600,0); c.rotate(Math.PI/2); }
+  const open=w.count===w.found.length, exitColor=open?ice:"#e4b58a";
+  box(c,853,248,105,104,"#130f1f",6);
+  for(const side of [-1,1]) {
+    box(c,860,300+49*side-3,100,6,exitColor,3);
+    box(c,936,side===-1?251:300,13,49,open?"#55fff399":"#79334a");
+    if(open) line(c,ice,4,914,300+side*18,932,300);
+  }
+  if(open) glow(c,890,300,90,"#46ffe56d");
+  c.save();c.translate(888,300); if(tall)c.rotate(-Math.PI/2);
+  textAt(c,"VIP",0,10,"bold 25px Georgia",exitColor);
+  if(!open) {
+    box(c,-8,-22,16,11,exitColor,2); ring(c,spot(0,-22),5,exitColor,3,.5,Math.PI);
+  } else shine(c,0,-23,10,ice);
+  c.restore();
+  for(const l of w.set.lenses) drawLens(c,w,l);
+  w.set.stars.forEach((s,i)=>{
+    const {x,y}=s;
+    if(w.found[i]) { star(c,x,y,15,"#ffdb8d60"); return; }
+    const a=sin(3*t+i);
+    glow(c,x,y,67,"#ffca44aa");
+    ring(c,s,33+2*a,"#ffe7a498",1.3);
+    ring(c,s,28,brass,2,.75,t*1.5+i);
+    oval(c,x,y,24,24,"#9c521f"); oval(c,x,y-2,24,24,"#ffcd5f");
+    oval(c,x,y-1,20,20,"#c96a21");
+    c.save(); c.translate(x,y); if(tall)c.rotate(-tau/4);
+    star(c,0,-2,19,ivory); shine(c,17,-20,7+a*2); c.restore();
+  });
+  if(moving) for(let j=0;j<w.trail.length;j++) {
+    const p=w.trail[j],r=4*(1-j/14);
+    oval(c,p.x,p.y,r,r,w.mask>0?"#8bffe3ac":"#fff7b566");
+  }
+  if(w.mask>0) lead(c,w,w.ghost,true,tall,false);
+  lead(c,w,w.actor,false,tall,moving);
+  for(const fx of w.fx) {
+    const r=fx.age/.72, col=fx.type==="photo"?danger:fx.type==="mask"||fx.type==="open"?ice:brass;
+    c.save();c.translate(fx.x,fx.y); if(tall)c.rotate(-tau/4);
+    c.globalAlpha=clamp(1-r,0,1);
+    ring(c,spot(0,0),25+62*r,col,3);
+    for(let i=0;i<16;i++) {
+      const u=i*2.4,d=(48+(i%5)*12)*Math.sqrt(r);
+      shine(c,cos(u)*d,sin(u)*d+32*r*r,5*(1-r),col);
+    }
+    const label={photo:"PSTRYK!",mask:"DUBLER",star:"+250",open:"VIP",clear:""}[fx.type];
+    const y=-32-r*33;
+    c.lineWidth=5;c.strokeStyle=ink;c.font="bold 23px Arial";c.textAlign="center";c.strokeText(label,0,y);
+    textAt(c,label,0,y,"bold 23px Arial",ivory);
+    c.restore();
+  }
+  c.restore();
+  if(w.flash>0) box(c,0,0,width,height,"rgba(255,235,200,"+(w.flash*.32)+")");
+}
+
+// Klisza przechowuje wyłącznie sterowanie ostatniej próby, bez zapisu obrazu.
+type Cut={dir:Spot;dt:number;double?:boolean};
+type DubState=Screen|"replay";
+function slate(w:Take) {
+  return {index:w.index,limit:w.limit,stars:w.count,charge:w.charge,mask:w.mask,focus:w.focus,hits:w.hits,
+    points:w.points,clock:w.clock,safe:w.safe,tricks:w.tricks};
+}
+function fromScreen(v:Spot,tall:boolean) {
+  return tall?spot(v.y,-v.x):v;
+}
+function playCue(ctx:AudioContext|null,notes:number[],duration=.115,kind:OscillatorType="sine",vol=.065) {
+  if(ctx?.state!=="running") return;
+  notes.forEach((f,i)=>{
+    const at=ctx.currentTime+i*duration*.58;
+    const wave=ctx.createOscillator(),amp=ctx.createGain();
+    wave.type=kind; wave.frequency.value=f;
+    amp.gain.setValueAtTime(.0001,at);
+    amp.gain.exponentialRampToValueAtTime(vol,at+.008);
+    amp.gain.exponentialRampToValueAtTime(.0001,at+duration);
+    wave.connect(amp);amp.connect(ctx.destination);
+    wave.start(at);wave.stop(at+duration+.01);
+  });
+}
+function sceneHint(stats:ReturnType<typeof slate>) {
+  if(stats.focus>.02) return stats.charge?"W kadrze! Włącz dublera lub zejdź z czerwonego pola.":"W kadrze! Zejdź z czerwonego pola.";
+  if(stats.mask>0) return "Patrzą na dublera. Masz wolną drogę!";
+  if(stats.safe>0) return "Złapali Cię! Trzecie zdjęcie kończy próbę.";
+  if(stats.stars===sets[stats.index].stars.length) return "Wyjście VIP otwarte. Dotrzyj do niego!";
+  if(!stats.charge) return "Złap gwiazdę, żeby odzyskać dublera.";
+  if(stats.stars>0) return "Dubler odciąga obiektywy. Gwiazdy go odnawiają.";
+  return sets[stats.index].tip;
+}
+const padNum=(n:number)=>String(n).padStart(2,"0");
+const movements:Record<string,Spot>={
+  ArrowUp:spot(0,-1),ArrowDown:spot(0,1),ArrowLeft:spot(-1,0),ArrowRight:spot(1,0),
+  w:spot(0,-1),s:spot(0,1),a:spot(-1,0),d:spot(1,0),
+};
+function steerFrame(keys:Set<string>,pointer:Spot|null,stick:Spot|null,w:Take,tall:boolean) {
+  const vec=spot(0,0);
+  for(const key of keys) {
+    const d=movements[key]; if(d){vec.x+=d.x;vec.y+=d.y;}
+  }
+  if(vec.x || vec.y) return fromScreen(vec,tall);
+  if(stick) return fromScreen(stick,tall);
+  if(!pointer) return vec;
+  const target=tall?spot(pointer.y,600-pointer.x):pointer;
+  const d=distance(target,w.actor);
+  return d<4?vec:spot((target.x-w.actor.x)/min(d,14),(target.y-w.actor.y)/min(d,14));
+}
+type Finger={id:number;map:Spot|null;stick:Spot|null};
+function Dubler({active}:{active:boolean}) {
+  const [phase,setPhase]=useState<DubState>("poster");
+  const [scores,setScores]=useState<number[]>(()=>sets.map(()=>0));
+  const [stats,setStats]=useState(()=>slate(beginTake(0)));
+  const [sound,setSound]=useState(false);
+  const [gold,setGold]=useState(false);
+  const [stickPos,setStickPos]=useState(()=>spot(0,0));
+  const canvas=useRef<HTMLCanvasElement>(null), area=useRef<HTMLDivElement>(null);
+  const soundCtx=useRef<AudioContext|null>(null);
+  const take=useRef<Take|null>(null),film=useRef<Cut[]>([]);
+  const buttons=useRef(new Set<string>()), finger=useRef<Finger|null>(null);
+  const firstLocked=scores.findIndex(n=>!n), complete=firstLocked<0;
+  const progress=complete?0:firstLocked;
+  const playing=phase==="live", replay=phase==="replay", menu=phase==="poster";
+  const set=sets[stats.index];
+  const single=stats.limit===1;
+
+  function clearInput() {
+    buttons.current.clear(); finger.current=null;
+    setStickPos(spot(0,0));
+  }
+  function focusGame() {
+    area.current?.focus({preventScroll:true});
+  }
+  function nextScreen(to:DubState) {
+    clearInput(); setPhase(to);
+    if(to==="live" || to==="replay") {
+      focusGame();
+      requestAnimationFrame(()=>area.current?.scrollIntoView({block:"center",behavior:"instant"}));
+    }
+  }
+  function newScene(index:number,oneShot=false) {
+    const w=beginTake(index,oneShot); take.current=w;
+    setStats(slate(w)); film.current=[];
+    playCue(soundCtx.current,[220,329.63,440,554.37],.14);
+    nextScreen("live");
+  }
+  function callDouble() {
+    const w=take.current;
+    if(!playing || !w || !bodyDouble(w)) return;
+    if(film.current.length<18000) film.current.push({dir:spot(0,0),dt:0,double:true});
+    setStats(slate(w));playCue(soundCtx.current,[880,659,440,330],.1,"triangle");
+    focusGame();
+  }
+  function replayLast() {
+    if(!take.current || !film.current.length) return;
+    setStats(slate(beginTake(take.current.index,single)));nextScreen("replay");
+  }
+  function toggleAudio() {
+    try {
+      if(sound) { void soundCtx.current?.suspend(); setSound(false); }
+      else {
+        const ctx=soundCtx.current??new AudioContext(); soundCtx.current=ctx;
+        void ctx.resume().then(()=>{setSound(true);playCue(ctx,[440,554.37,659]);}).catch(()=>setSound(false));
+      }
+    } catch {setSound(false);}
+    focusGame();
+  }
+
+  function endReplay() {
+    const w=take.current;
+    if(w) { setStats(slate(w));nextScreen(w.won?"wrap":"caught"); }
+  }
+  function onKey(e:KeyboardEvent<HTMLDivElement>,down:boolean) {
+    const code=e.key.length===1?e.key.toLowerCase():e.key;
+    if(!down){ buttons.current.delete(code);return; }
+    if(e.ctrlKey||e.altKey||e.metaKey) return;
+    if((code===" "||code==="Enter") && e.target instanceof HTMLButtonElement) return;
+    if(playing && movements[code]) { e.preventDefault();buttons.current.add(code);return; }
+    if(e.repeat) return;
+    if(code===" " && playing) {e.preventDefault();callDouble();}
+    else if(code==="p" || code==="Escape") {
+      if(playing || phase==="pause") { e.preventDefault();nextScreen(playing?"pause":"live"); }
+      else if(replay) endReplay();
+    } else if(code==="Enter") {
+      if(menu) newScene(progress);
+      if(phase==="pause") nextScreen("live");
+      if(phase==="caught") newScene(single?0:stats.index,single);
+      if(phase==="wrap") { if(stats.index===sets.length-1)nextScreen("cover");else newScene(stats.index+1,single); }
+    }
+  }
+  function point(e:PointerEvent<HTMLElement>,joystick:boolean,start:boolean) {
+    if(!playing || (e.pointerType==="mouse" && e.button!==0 && start)) return;
+    if(start) {
+      if(finger.current) return;
+      e.currentTarget.setPointerCapture(e.pointerId);focusGame();
+    } else if(finger.current?.id!==e.pointerId) return;
+    const r=e.currentTarget.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    const tall=r.height>r.width;
+    if(joystick) {
+      const px=2*x-1,py=2*y-1,d=Math.hypot(px,py);
+      const stick=d<.13?spot(0,0):spot(px/max(.65,d),py/max(.65,d));
+      finger.current={id:e.pointerId,map:null,stick};setStickPos(stick);
+    } else finger.current={id:e.pointerId,stick:null,map:spot(x*(tall?600:960),y*(tall?960:600))};
+  }
+  function release(e:PointerEvent<HTMLElement>) {
+    if(finger.current?.id!==e.pointerId)return;
+    finger.current=null;setStickPos(spot(0,0));
+  }
+
+  useEffect(()=>{
+    const id=requestAnimationFrame(()=>{
+      setScores(loadAwards());
+      try {setGold(localStorage.getItem(awardsKey+".gold")==="1");} catch { /* Pamięć wyłączona. */ }
+    });
+    return ()=>{ cancelAnimationFrame(id); void soundCtx.current?.close(); };
+  },[]);
+  useEffect(()=>{
+    const screen=canvas.current,ctx=screen?.getContext("2d",{alpha:false});
+    if(!screen || !ctx) return;
+    const finishedTake=take.current;
+    const w=replay?beginTake(finishedTake?.index??0,finishedTake?.limit===1):finishedTake;
+    let frame=0,last=0,painted=0,hud=0,tall=false,visible=false,advance=0,cut=0,done=false;
+    const low=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pauseOnLeave=()=>{
+      if(done) return;
+      buttons.current.clear();finger.current=null;setStickPos(spot(0,0));
+      if(playing)setPhase("pause");
+      if(replay && finishedTake){setStats(slate(finishedTake));setPhase(finishedTake.won?"wrap":"caught");}
+    };
+    if(!active) {
+      const stop=requestAnimationFrame(pauseOnLeave);
+      return ()=>cancelAnimationFrame(stop);
+    }
+    function render(time:number,moving:boolean) {
+      if(!ctx || !screen || !screen.width || !screen.height) return;
+      if(menu || phase==="cover") {
+        const {width,height}=screen;
+        ctx.setTransform(1,0,0,1,0,0);
+        const ratio=width/height,vh=tall?660:540;
+        ctx.scale(height/vh,height/vh);poster(ctx,vh*ratio,vh,tall);
+      } else if(w) drawTake(ctx,w,tall,low?0:time/1000,moving);
+    }
+    const size=new ResizeObserver(()=>{
+      if(screen.clientWidth<1 || screen.clientHeight<1)return;
+      const dpr=min(window.devicePixelRatio||1,2);
+      screen.width=Math.round(screen.clientWidth*dpr);screen.height=Math.round(screen.clientHeight*dpr);
+      tall=screen.height>screen.width;
+      finger.current=null; setStickPos(spot(0,0));render(performance.now(),false);
+    });
+    size.observe(screen);
+    if(!w || (!playing&&!replay))return ()=>size.disconnect();
+    const tick=(time:number)=>{
+      if(!visible || done) return;
+      const dt=last?min(.095,max(0,(time-last)/1000)):0;
+      last=time;
+      const before=w.clock, stars=w.count, hits=w.hits;
+      if(replay) {
+        advance+=dt*1.35;
+        while(cut<film.current.length && advance>=film.current[cut].dt) {
+          const action=film.current[cut++];advance-=action.dt;
+          if(action.double)bodyDouble(w);
+          else stepFilm(w,action.dir,action.dt);
+        }
+      } else {
+        const dir=steerFrame(buttons.current,finger.current?.map??null,finger.current?.stick??null,w,tall);
+        stepFilm(w,dir,dt);
+        if(w.clock>before && film.current.length<18000) film.current.push({dir,dt});
+      }
+      const moving=w.clock>before;
+      if(w.hits>hits) playCue(soundCtx.current,[147,104],.125,"sawtooth",.04);
+      else if(w.count>stars) playCue(soundCtx.current,w.count===w.found.length?[659,830,988,1318]:[659,988],.16);
+      else if(w.focus>.12 && Math.floor(w.clock*6)!==Math.floor(before*6)) playCue(soundCtx.current,[277+110*w.focus],.068,"sine",.038);
+      else if(moving && Math.floor(before*2.6)!==Math.floor(w.clock*2.6)) playCue(soundCtx.current,[[110,165,130.81,164.81,110,220,196,146.83][Math.floor(w.clock*2.6)%8]],.155,"triangle",.024);
+      if(low)w.flash=0;
+      else w.flash=max(0,w.flash-dt*4.8);
+      for(const effect of w.fx)effect.age+=dt;
+      w.fx=w.fx.filter(effect=>effect.age<.72);
+      if(moving || w.fx.length || time-painted>=(low?240:65)) { render(time,moving);painted=time; }
+      if((moving && time-hud>60) || stars!==w.count || hits!==w.hits) { setStats(slate(w));hud=time; }
+      if((replay && cut>=film.current.length) || w.won || w.hits>=w.limit) {
+        done=true; render(time,false);
+        if(replay && finishedTake) {
+          setStats(slate(finishedTake));setPhase(finishedTake.won?"wrap":"caught");
+        } else {
+          setStats(slate(w));buttons.current.clear();finger.current=null;setStickPos(spot(0,0));
+          if(w.won) {
+            playCue(soundCtx.current,[523,659,784,1046],.22);
+            if(w.limit===1 && w.index===sets.length-1) {
+              setGold(true);
+              try { localStorage.setItem(awardsKey+".gold","1"); } catch { /* Pozostaje w sesji. */ }
+            }
+            const saved=loadAwards();
+            setScores(old=>{
+              const next=old.map((n,i)=>max(n,saved[i],i===w.index?w.points:0));
+              return next;
+            });
+            saved[w.index]=max(saved[w.index],w.points);
+            try {localStorage.setItem(awardsKey,JSON.stringify(saved));} catch { /* Pamięć sesji wystarczy. */ }
+          }
+          setPhase(w.won?"wrap":"caught");
+        }
+        return;
+      }
+      frame=requestAnimationFrame(tick);
+    };
+    const observer=new IntersectionObserver(([item])=>{
+      visible=item.isIntersecting;last=0;cancelAnimationFrame(frame);
+      if(!visible) pauseOnLeave(); else frame=requestAnimationFrame(tick);
+    });
+    observer.observe(screen);
+    const visibility=()=>{if(document.hidden)pauseOnLeave();};
+    window.addEventListener("blur",pauseOnLeave);
+    document.addEventListener("visibilitychange",visibility);
+    return ()=>{
+      cancelAnimationFrame(frame);size.disconnect();observer.disconnect();
+      window.removeEventListener("blur",pauseOnLeave);
+      document.removeEventListener("visibilitychange",visibility);
+    };
+  },[active,phase,menu,playing,replay]);
+
+  const lastStage=stats.index===sets.length-1;
+  const paused=phase==="pause",won=phase==="wrap",lost=phase==="caught";
+  const front=menu||phase==="cover";
+  const best=scores.reduce((a,b)=>a+b,0);
+  return <div className="db-root" hidden={!active}>
+    <div className={"db-frame "+(front?"db-front":"db-board")} ref={area} tabIndex={0} role="group" aria-label="Dubler"
+      onKeyDown={e=>onKey(e,true)} onKeyUp={e=>onKey(e,false)}
+      onBlur={e=>{ if(!e.currentTarget.contains(e.relatedTarget)) clearInput(); }}>
+      {!front && <header className="db-bar">
+        <div className="db-place"><span>{replay?"POWTÓRKA":single?"JEDNO UJĘCIE":"SCENA "+padNum(stats.index+1)+" / 05"}</span><b>{set.title}</b></div>
+        <div className="db-counter" title="Zebrane gwiazdy"><Icon name="coin"/>{stats.stars}/{set.stars.length}</div>
+        <div className="db-shots" title={single?"Pierwsze zdjęcie kończy wyzwanie":"Trzecie zdjęcie kończy próbę"} aria-label={"Zdjęcia paparazzi "+stats.hits+" z "+stats.limit}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>{stats.hits}/{stats.limit}</span>
+        </div>
+        <button type="button" className="db-tool" onClick={toggleAudio} title="Dźwięk" aria-label="Dźwięk" aria-pressed={sound}><Icon name={sound?"sound":"mute"}/></button>
+        {playing && <button className="db-tool" type="button" onClick={()=>nextScreen("pause")} aria-label="Pauza"><Icon name="pause"/></button>}
+      </header>}
+      <div className="db-view">
+        <canvas ref={canvas} width="960" height="600" aria-label="Dubler. Zbierz gwiazdy i dotrzyj do VIP. Strzałki lub WASD sterują postacią. Spacja przywołuje dublera."
+          onPointerDown={e=>point(e,false,true)} onPointerMove={e=>point(e,false,false)}
+          onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} style={{touchAction:playing?"none":"pan-y"}}/>
+        {front && <div className="db-poster">
+          <div className="db-stamp">{menu?"Gala Hollywood  /  Noc premiery":gold?"Złote wydanie":"Wydanie specjalne"}</div>
+          <h2>{menu?"DUBLER":"BŁYSK"}</h2>
+          {menu ? <>
+            <p>Zbierz gwiazdy i dotrzyj do wyjścia VIP. Kiedy stoisz, czas staje. Gdy ruszasz, paparazzi polują.</p>
+            <div className="db-actions">
+              <button type="button" className="db-action" onClick={()=>newScene(progress)}><Icon name="play"/>{complete?"Zagraj od nowa":progress?"Graj dalej":"Zagraj"}</button>
+              {complete && <button type="button" className="db-text" onClick={()=>nextScreen("cover")}>Okładka</button>}
+            </div>
+            <div className="db-reel" aria-label="Wybór sceny"><span>Sceny</span>
+              {sets.map((loc,i)=><button type="button" key={loc.title} aria-label={"Scena "+(i+1)+" "+loc.title} title={loc.title}
+                disabled={!complete && i>progress} data-done={scores[i]>0} onClick={()=>newScene(i)}>{padNum(i+1)}</button>)}
+            </div>
+          </>:<>
+            <p>{gold?"Złota okładka jest Twoja!":"Jesteś na okładce!"} Suma rekordów wynosi <b>{best} pkt</b>. {!gold && "Przejdź wszystkie sceny bez zdjęcia, żeby zdobyć złote wydanie."}</p>
+            <div className="db-actions">
+              <button className="db-action" type="button" onClick={()=>makeCover(scores,gold)}>Pobierz okładkę</button>
+              <button className="db-text" type="button" onClick={()=>nextScreen("poster")}>Menu</button>
+            </div>
+            <button type="button" className="db-text db-challenge" onClick={()=>newScene(0,true)}>Wyzwanie „Jedno ujęcie”</button>
+          </>}
+        </div>}
+        {(paused||won||lost) && <div className="db-wrap">
+          <div role="status">
+            <div className="db-stamp">{set.title} · {padNum(stats.index+1)} / 05</div>
+            <h3>{paused?"Pauza":lost?single?"Złapali Cię!":"Masz trzy zdjęcia!":single && lastStage?"Złota okładka!":!stats.hits?"Bez wpadki!":lastStage?"Noc jest Twoja!":"Scena zaliczona!"}</h3>
+            {paused ? <p>{single?"Pierwsze zdjęcie kończy całe wyzwanie.":"Trzy zdjęcia kończą próbę."} Dubler odciąga wszystkie aparaty, a każda gwiazda odnawia jego moc.</p>:
+              lost?<p>{single?"Wyzwanie zaczynasz od pierwszej sceny. Twoje rekordy są bezpieczne.":"Gdy pojawi się celownik, zatrzymaj czas i użyj dublera albo schowaj się za przeszkodą."}</p>:
+              <p><b>{stats.points} pkt</b> · {stats.clock.toFixed(1).replace(".",",")} s · Zdjęcia {stats.hits}/{stats.limit}</p>}
+          </div>
+          <button type="button" className="db-action" onClick={()=>{
+            if(paused)nextScreen("live");
+            else if(lost)newScene(single?0:stats.index,single);
+            else if(lastStage)nextScreen("cover");
+            else newScene(stats.index+1,single);
+          }}><Icon name="play"/>{paused?"Wznów":lost?"Jeszcze raz":lastStage?"Zobacz okładkę":"Następna scena"}</button>
+          <div className="db-links">
+            {won && !single && <button type="button" className="db-text" onClick={()=>newScene(stats.index)}>Popraw wynik</button>}
+            {!paused && <button type="button" className="db-text" onClick={replayLast}>Powtórka</button>}
+            <button type="button" className="db-text" onClick={()=>nextScreen("poster")}>Menu</button>
+          </div>
+        </div>}
+      </div>
+      {!front && <div className="db-controls">
+        {replay?<><span className="db-rec">● &nbsp; {stats.clock.toFixed(1)} s</span><button type="button" className="db-text" onClick={endReplay}>Zamknij powtórkę</button></>:<>
+          <div className="db-key">WASD <span>/</span> ← ↑ ↓ →</div>
+          <div className="db-stick" aria-hidden="true" onPointerDown={e=>point(e,true,true)} onPointerMove={e=>point(e,true,false)}
+            onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
+            <i style={{transform:"translate("+stickPos.x*17+"px,"+stickPos.y*17+"px)"}}/>
+          </div>
+          <div className="db-hint" data-alarm={stats.focus>0}>{sceneHint(stats)}</div>
+          <button className="db-double" type="button" disabled={!playing || !stats.charge || stats.mask>0}
+            onClick={()=>callDouble()} aria-label="Użyj dublera">
+            {stats.mask>0?"Dubler · "+stats.mask.toFixed(1)+" s":stats.charge?"Dubler":"Brak mocy"}
+            {stats.mask===0 && stats.charge && <kbd>Spacja</kbd>}
+          </button>
+        </>}
+      </div>}
+    </div>
+    <details className="db-rules"><summary>Jak grać w Dublera?</summary>
+      <p>Przytrzymaj palec lub mysz na planszy i prowadź postać. Możesz też użyć joysticka, strzałek lub WASD. Puść sterowanie, aby zatrzymać czas. P lub Esc włącza pauzę.</p>
+      <p>Zbierz wszystkie złote gwiazdy i wejdź do VIP. Wyjdź z czerwonego pola, zanim zapełni się celownik. Trzecie zdjęcie kończy próbę. Każdą scenę możesz powtarzać.</p>
+      <p>Spacja lub przycisk „Dubler” zostawia świetlną kopię na miejscu i odciąga aparaty na chwilę. Każda gwiazda przywraca jeden ładunek. Im krótszy czas w ruchu i mniej zdjęć, tym więcej punktów.</p>
+    </details>
+  </div>;
+}
+
+
+// Obie gry zachowują własne rekordy. Zmiana gry ukrywa i pauzuje poprzednią.
+const cinemaCss=`
+.gh-cine {
+  padding: clamp(32px,5vw,70px) 3.6% 34px;
+  background: radial-gradient(ellipse at 50% 32%,#351523,#150f14 74%);
+  color: #fff1d2;
+  font: 15px/1.45 Arial,Helvetica,sans-serif;
+  text-align: center;
+  --db-gold:#ffcf80;
+  --db-ivory:#fff2da;
+  --db-border:#ffcb803b;
+  --db-aqua:#76f6df;
+}
+.gh-cine *, .gh-cine *::before, .gh-cine *::after { box-sizing:border-box }
+.gh-cine [hidden] { display:none !important }
+.gh-cine .gh-pap-section { padding:9px 0 0;background:none }
+.gh-cine .gh-pap-section h2 { font-size:clamp(34px,4.2vw,56px) }
+.gh-cine .gh-pap-section .gh-pap-kicker { display:none }
+.gh-choice { display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px 21px;margin:0 auto 23px }
+.gh-choice > span { text-transform:uppercase; font: bold 10px/1.3 Arial; letter-spacing:.25em; color:#d5b798 }
+.gh-choice > div { display:flex;align-items:stretch; border-radius:35px; border:1px solid #e6ba764d; padding:4px; background:#0e0a11 }
+.gh-choice button, .db-root button {
+  appearance:none; border:none; color:inherit; font:inherit; background:none;
+  padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  gap:9px; text-align:center; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+.gh-choice button { border-radius:30px; min-height:42px;padding:8px 19px;font-weight:600; font-size:14px; color:#e7d8cb }
+.gh-choice button[aria-pressed=true] { background:var(--db-ivory);color:#28151c }
+.gh-choice svg,.db-root svg { display:block;flex-shrink:0 }
+.db-root [disabled] { cursor:default }
+.gh-choice button:focus-visible, .db-root button:focus-visible,.db-root summary:focus-visible { outline:2px solid #fff4bc;outline-offset:3px }
+.db-frame {
+  position:relative; isolation:isolate; margin:0 auto; overflow:hidden;
+  box-shadow:0 24px 60px #06051180,0 0 0 4px #19101b,0 0 0 5px #efb96726;
+  border-radius:16px; border:1px solid #e3b9768f;
+  background:#100e1a; color:var(--db-ivory); font-variant-numeric:tabular-nums;
+  -webkit-user-select:none;user-select:none;outline:none;
+}
+.db-frame:focus-visible { border-color:#ffdc91 }
+.db-front { max-width:1030px }
+.db-board { width:min(100%,1030px,max(555px,calc(160svh - 260px))) }
+.db-view { position:relative; aspect-ratio:8/5 }
+.db-view canvas { position:absolute; inset:0;display:block;width:100%;height:100% }
+.db-front .db-view { aspect-ratio:auto;height:clamp(438px,51vw,565px) }
+.db-poster { position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:30px 6.4%;pointer-events:none }
+.db-poster button { pointer-events:auto }
+.db-stamp {
+  display:flex; align-items:center; gap:12px; color:var(--db-gold); font:bold clamp(9px,1vw,12px)/1.4 Arial;
+  text-transform:uppercase;letter-spacing:.21em;
+}
+.db-stamp::before { content:"";width:31px;height:2px;background:#ff5463 }
+.db-poster h2 {
+  margin:12px 0 18px -3px;
+  font: italic 1000 clamp(56px,8.35vw,94px)/1 "Arial Black",Arial,Helvetica,sans-serif;
+  letter-spacing:-.068em; color:#fff1cf;
+  text-shadow:-3px 4px #ed304b, -6px 7px #710f34, 3px -1px #46b6bb;
+  transform:skewX(-3deg) scaleY(1.09);transform-origin:left center;
+}
+.db-poster p { font:400 clamp(15px,1.52vw,18px)/1.52 Arial; max-width:min(375px,47%);margin:0 0 24px;color:#ebd9ce;text-wrap:pretty }
+.db-poster p b { color:#ffdd9c }
+.db-actions,.db-links,.db-reel { display:flex; align-items:center; justify-content:center; gap:17px }
+.db-poster .db-challenge {margin-top:12px;color:var(--db-aqua)}
+.db-frame .db-action {
+  min-height:52px; min-width:155px; color:#250f19; border:1px solid #ffedbe; border-radius:7px; padding:13px 25px;
+  background:linear-gradient(115deg,#ffecc2,#ffc56e); box-shadow:0 4px #984926,0 9px 25px #07021870;
+  font:bold 15px/1.25 Arial; letter-spacing:.04em;
+}
+.db-reel { margin-top:32px;gap:7px }
+.db-reel span { margin-right:6px; color:#d7bda5;font:bold 10px Arial;letter-spacing:.2em;text-transform:uppercase }
+.db-reel button { width:42px;height:42px;border:1px solid #ebc7a682;border-radius:5px;font:700 14px Arial; background:#200d1f9e }
+.db-reel button:disabled { color:#bdb2be;border-color:#fff2eb27;background:#170f1b84 }
+.db-reel button[data-done=true] { color:var(--db-aqua);border-color:#76f6df9c }
+.db-bar,.db-controls { display:flex; align-items:center; gap:16px;padding:9px 17px;background:#14121f }
+.db-bar { min-height:64px;border-bottom:1px solid var(--db-border) }
+.db-place { display:flex; flex-direction:column; text-align:left;gap:4px; margin-right:auto }
+.db-place span { color:var(--db-gold);font:bold 10px/1.1 Arial;letter-spacing:.15em }
+.db-place b { color:var(--db-ivory);font:500 19px/1.13 Georgia,serif }
+.db-bar .db-tool { width:40px;height:40px;border-radius:50%;background:#27202e; border:1px solid #ffe6aa38 }
+.db-counter,.db-shots { display:flex;gap:6px;align-items:center;color:var(--db-gold);font-size:16px;font-weight:bold }
+.db-shots {color:#ff8f94;margin-right:6px}
+.db-controls { min-height:72px;justify-content:space-between;border-top:1px solid var(--db-border) }
+.db-key { font:bold 12px/1.3 Arial;color:#ecd9bf;white-space:nowrap;letter-spacing:.05em }
+.db-key span {opacity:.5;margin-inline:4px}
+.db-hint { color:#daceda; font:14px/1.36 Arial;max-width:480px; text-wrap:balance }
+.db-hint[data-alarm=true] { color:#ff9b9f; font-weight:bold }
+.db-controls .db-double { font:bold 14px Arial; padding:10px 15px;flex-shrink:0; min-height:46px;color:#0b2831;background:var(--db-aqua);border:1px solid #afffef;border-radius:6px }
+.db-double kbd { border:1px solid #15404361;font:600 11px/1 Arial; padding:4px 6px;border-radius:4px }
+.db-controls .db-double:disabled {color:#a6e2dd;background:#172b32;border-color:#8efee35c }
+.db-stick { display:none;width:62px;height:62px;flex-shrink:0;touch-action:none;position:relative;place-items:center; border-radius:50%;border:1px solid #fff5c669;background:#090914 }
+.db-stick i { width:30px;height:30px; border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff5ce,#d9ae75);box-shadow:0 3px 8px #0009 }
+.db-frame .db-text { min-height:42px;padding:4px; font:bold 14px Arial; color:#ffe0b0; text-decoration:underline; text-underline-offset:5px; text-decoration-color:#ffe0b04a }
+.db-wrap { position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;background:radial-gradient(ellipse,#150d21ee,#110c1acd);backdrop-filter:blur(4px);padding:12px }
+.db-wrap .db-stamp {justify-content:center}
+.db-wrap .db-stamp::before {display:none}
+.db-wrap h3 { margin:13px 0 10px; font:italic 400 clamp(33px,4.9vw,61px)/1.04 Georgia,serif; color:var(--db-ivory) }
+.db-wrap p { font:16px/1.48 Arial; color:#f0d7c8; margin:0 auto 6px; max-width:455px; text-wrap:balance }
+.db-wrap p b {color:#ffda8b}
+.db-rec {font:bold 14px Arial;color:#fe9299}
+.db-rules { max-width:720px; margin:19px auto 0; position:relative;color:#e3cfc5;font:14px/1.5 Arial }
+.db-rules summary { cursor:pointer; color:#f5d399; width:fit-content; padding:8px 15px;margin:auto;font-weight:600 }
+.db-rules p { text-align:left;margin:10px auto }
+@media(hover:hover) {
+  .db-root button:hover:enabled,.gh-choice button:hover { filter:brightness(1.14) }
+  .db-root .db-text:hover {color:white}
+  .db-reel button:hover:enabled,.db-bar .db-tool:hover { border-color:var(--db-gold) }
+  .db-frame .db-action:hover { transform:translateY(-2px) }
+}
+@media(pointer:coarse),(max-width:740px) {
+  .db-key,.db-double kbd {display:none}
+  .db-stick { display:grid }
+  .db-controls { padding:6px 10px;gap:9px }
+  .db-hint {font-size:13px}
+}
+@media(max-width:740px) {
+  .gh-cine {padding-inline:3%}
+  .gh-choice { flex-direction:column;gap:10px;margin-bottom:16px }
+  .gh-choice button { padding:8px 12px;font-size:13px;gap:6px }
+  .gh-choice button svg { width:16px }
+  .db-bar {padding:6px 9px;gap:8px;min-height:57px}
+  .db-place b {font-size:15px}
+  .db-place span {font-size:9px}
+  .db-bar .db-tool { width:36px;height:36px;flex-shrink:0 }
+  .db-counter,.db-shots { font-size:14px; gap:3px; margin:0 }
+  .db-counter svg,.db-shots svg { width:16px }
+  .db-controls .db-double { font-size:13px; padding:7px 10px; min-height:49px }
+  .db-wrap { gap:12px }
+  .db-wrap p { font-size:14px }
+  .db-poster { padding-inline:4.7% }
+  .db-poster h2 { font-size:8.5vw }
+}
+@media(max-width:620px) {
+  .db-front { max-width:465px }
+  .db-front .db-view {height:clamp(550px,152vw,712px)}
+  .db-poster { justify-content:flex-end;align-items:center; text-align:center;padding:0 12px 24px; background:linear-gradient(transparent 40%,#100e19cb 57%,#100e19 72%) }
+  .db-poster h2 {font-size:clamp(49px,13.8vw,72px); margin:7px 0 12px}
+  .db-poster p { font-size:14px;line-height:1.38;max-width:365px;text-wrap:balance;margin-bottom:15px }
+  .db-stamp {font-size:9px;letter-spacing:.16em}
+  .db-stamp::before { display:none }
+  .db-frame .db-action {min-height:46px;min-width:132px;padding:11px 18px;font-size:14px}
+  .db-reel {margin-top:20px;gap:6px}
+  .db-reel button {width:39px;height:39px}
+  .db-reel span {font-size:9px}
+  .db-links,.db-actions { gap:12px }
+  .db-links .db-text { font-size:13px }
+}
+@media(max-width:620px) and (orientation:portrait) {
+  .db-board {width:min(100%,max(260px,calc(62.5svh - 96px)))}
+  .db-board .db-view {aspect-ratio:5/8}
+}
+@media(max-width:360px) {
+  .gh-choice button {padding:7px 8px;font-size:12px}
+  .db-bar {gap:5px;padding:6px}
+  .db-place b {font-size:13px}
+  .db-hint {font-size:11.5px}
+  .db-controls {gap:6px;padding:5px 6px}
+  .db-stick {width:53px;height:53px}
+  .db-controls .db-double {padding:6px;font-size:12px}
+  .db-reel span {display:none}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .db-board { width:min(100%,max(320px,calc(160svh - 191px))) }
+  .db-bar,.db-controls { min-height:44px;padding:4px 8px;gap:7px }
+  .db-place span {display:none}
+  .db-place b {font-size:14px}
+  .db-stick {width:46px;height:46px}
+  .db-hint {font-size:11px}
+  .db-controls .db-double {min-height:40px;font-size:12px;padding:7px}
+  .db-wrap {gap:6px}
+  .db-wrap h3 {margin:5px 0;font-size:29px}
+  .db-wrap p {font-size:13px}
+  .db-frame .db-action {min-height:38px;padding:8px 15px}
+}
+`;
+
+export function PaparazziGame({copy}:{copy:typeof defaultCopy}) {
+  const [mode,choose]=useState<"classic"|"dubler">("dubler");
+  const classic=mode==="classic";
+  return <section className="gh-cine" id="game" aria-label="Gry na gali">
+    <style>{cinemaCss}</style>
+    <div className="gh-choice">
+      <span>Wybierz grę</span>
+      <div role="group" aria-label="Wybierz grę">
+        <button type="button" aria-pressed={!classic} onClick={()=>choose("dubler")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <circle cx="8" cy="8" r="4"/><path d="M1 21a7 7 0 0 1 14 0M15 4a4 4 0 0 1 0 8M16 14a7 7 0 0 1 7 7"/>
+          </svg>Dubler
+        </button>
+        <button type="button" aria-pressed={classic} onClick={()=>choose("classic")}>
+          <Icon name="coin"/>{copy.gameTitle}
+        </button>
+      </div>
+    </div>
+    <Dubler active={!classic}/>
+    <div hidden={!classic}><ClassicRunner copy={copy}/></div>
+  </section>;
+}
+
