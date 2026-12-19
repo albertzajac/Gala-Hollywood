@@ -102,34 +102,41 @@ export function renderEmail(message: OutboxMessage) {
   };
 }
 
-async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient): Promise<boolean> {
+// Color is optional. A failed lookup must never prevent an email from being sent.
+async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient): Promise<void> {
+  if (/^#[0-9a-f]{6}$/i.test(String(message.template_data?.favorite_color_hex ?? ""))) return;
+  let color = DEFAULT_GALA_COLOR;
   try {
-    const query = admin.from("participants").select("favorite_color_hex").abortSignal(AbortSignal.timeout(3_000));
+    const query = admin.from("participants").select("favorite_color_hex").abortSignal(AbortSignal.timeout(1_500));
     const { data, error } = message.participant_id
       ? await query.eq("id", message.participant_id).maybeSingle()
       : await query.eq("email", message.recipient.trim().toLowerCase())
         .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
     if (error) throw error;
-    const color = data?.favorite_color_hex;
-    if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) {
-      message.template_data = { ...message.template_data, favorite_color_hex: color };
+    if (typeof data?.favorite_color_hex === "string" && /^#[0-9a-f]{6}$/i.test(data.favorite_color_hex)) {
+      color = data.favorite_color_hex;
     }
-    return true;
   } catch {
-    console.error("Could not read participant email color", message.id);
-    const { error } = await admin.rpc("finish_email_outbox", {
-      p_outbox_id: message.id, p_lease_token: message.lease_token,
-      p_succeeded: false, p_error: "Could not read participant email color", p_result_unknown: false,
-    });
-    if (error) console.error("Could not record email color lookup failure", message.id);
-    return false;
+    console.warn("Using default email color after lookup failure", message.id);
+  }
+  const template = { ...message.template_data, favorite_color_hex: color };
+  // Save the color before sending so retries use the same Resend payload.
+  try {
+    const { data, error } = await admin.from("email_outbox").update({ template_data: template })
+      .eq("id", message.id).eq("lease_token", message.lease_token).eq("status", "sending")
+      .select("id").abortSignal(AbortSignal.timeout(1_500)).maybeSingle();
+    if (error || !data) throw new Error("Color snapshot unavailable");
+    message.template_data = template;
+  } catch {
+    // Keep the original payload for retries when the snapshot cannot be saved.
+    console.warn("Could not save optional email color", message.id);
   }
 }
 
-async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: string, from: string, timeoutMs = 8_000) {
-  if (!(await applyParticipantColor(message, admin))) return;
-  const rendered = renderEmail(message);
+export async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: string, from: string, timeoutMs = 8_000) {
+  await applyParticipantColor(message, admin);
   try {
+    const rendered = renderEmail(message);
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -189,7 +196,7 @@ export async function processRegistrationConfirmation(registrationId: string) {
     p_registration_id: registrationId,
   }).abortSignal(AbortSignal.timeout(4_000));
   if (error) {
-    console.error("Could not claim registration confirmation", registrationId);
+    console.error("Could not claim registration confirmation", registrationId, error.code);
     return;
   }
   const message = (data as OutboxMessage[] | null)?.[0];
@@ -234,7 +241,7 @@ export default async function handler() {
 
   const { data, error } = await admin.rpc("claim_email_outbox", { p_limit: 8 });
   if (error) {
-    console.error("Outbox worker could not claim messages");
+    console.error("Outbox worker could not claim messages", error.code);
     return;
   }
   const messages = (data ?? []) as OutboxMessage[];

@@ -32,10 +32,17 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   if (filter) query = query.eq("status", filter);
   const { data, error } = await query;
   const rows = (data ?? []) as OutboxRow[];
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
+  const senderConfigured = Boolean(process.env.RESEND_FROM_EMAIL?.trim());
 
   return (
     <div className="admin-page">
       <header className="admin-page-header"><div><p className="admin-kicker">PANEL ORGANIZATORA / 04</p><h1>Centrum <em>wiadomości.</em></h1><p className="admin-subtitle">Historia wysyłek i ich statusów. „Przyjęta przez Resend” nie oznacza potwierdzenia dostarczenia do skrzynki.</p></div></header>
+      <div className={`admin-notice${resendConfigured && senderConfigured ? "" : " error"}`}>
+        <strong>Konfiguracja wysyłki</strong>
+        <p>Klucz Resend: {resendConfigured ? "ustawiony" : "brak"} · Adres nadawcy: {senderConfigured ? "ustawiony" : "brak"}.</p>
+        <p>Sprawdzenie potwierdza obecność ustawień w aplikacji. Błędy przyjęcia przez Resend widać w kolumnie „Ostatni błąd”. Oczekujące wiadomości są ponawiane przez harmonogram Netlify.</p>
+      </div>
       <form className="message-filters" action="/admin/messages" method="get"><label>Filtr statusu<select name="status" defaultValue={filter}><option value="">Wszystkie</option><option value="pending">Oczekuje</option><option value="sending">Wysyłanie</option><option value="sent">Przyjęta przez Resend</option><option value="failed">Nieudana</option><option value="cancelled">Anulowana</option></select></label><button className="admin-primary-button" type="submit">FILTRUJ <span>↗</span></button></form>
       {error ? <div className="admin-notice error">Nie udało się pobrać historii wiadomości.</div> : <div className="admin-table-wrap"><table className="admin-table message-table">
         <thead><tr><th>ODBIORCA</th><th>RODZAJ</th><th>STATUS</th><th>PRÓBY</th><th>DATA</th><th>RESEND ID</th><th>OSTATNI BŁĄD</th><th>AKCJA</th></tr></thead>
