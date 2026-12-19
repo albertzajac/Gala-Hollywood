@@ -613,3 +613,66 @@ footer { padding: 54px 6.2vw 25px; display: grid; grid-template-columns: 1fr 1fr
   .editor-preview { position: static; grid-row: 1; max-height: none; }
   .editor-preview.preview-expanded { position: fixed; }
 }
+
+/* Event date and venue */
+.hero-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-width: 510px;
+  margin-top: 32px;
+  border-top: 1px solid #c6a67455;
+}
+.hero-meta .hero-meta-item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid #c6a67433;
+}
+.hero-meta .hero-meta-item > div { display: grid; gap: 3px; padding: 0; border: 0; }
+.hero-meta .event-meta-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #c6a67466;
+  border-radius: 50%;
+  color: var(--gold-pale);
+  background: #c6a6740c;
+}
+.event-meta-icon svg { width: 21px; height: 21px; }
+.hero-meta .event-meta-label {
+  color: var(--gold);
+  font: 600 11px/1.3 Arial, sans-serif;
+  letter-spacing: .12em;
+}
+.hero-meta strong {
+  color: var(--paper);
+  font: 400 clamp(23px, 2.3vw, 35px)/1.18 Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+.hero-meta small {
+  color: #d3c5b5;
+  font: 400 clamp(15px, 1.15vw, 18px)/1.4 Georgia, "Times New Roman", serif;
+}
+.hero-art-picture {
+  background-image: url("/gala-default.svg");
+  background-position: center;
+  background-size: cover;
+  border-radius: 3px;
+}
+.hero-art-picture::before { pointer-events: none; }
+.hero-art-picture .art-caption {
+  bottom: 24px;
+  color: #f0dfb8;
+  text-shadow: 0 1px 5px #160e0e;
+}
+.settings-artwork-preview { width: 150px; height: 90px; border-radius: 4px; }
+@media (max-width: 760px) {
+  .hero-meta { margin-top: 27px; gap: 0; }
+  .hero-meta .hero-meta-item { padding: 12px 0; }
+  .hero-meta strong { font-size: clamp(23px, 6vw, 32px); }
+}

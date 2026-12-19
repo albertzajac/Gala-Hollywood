@@ -39,7 +39,7 @@ function cents(value: string) {
 
 function imageUrl(path: string | null) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!base || !path) return undefined;
+  if (!base || !path) return "/gala-default.svg";
   return `${base.replace(/\/$/u, "")}/storage/v1/object/public/event-assets/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
@@ -168,8 +168,9 @@ export function SettingsForm({ initial }: { initial: EventSettingsFormValue }) {
           <label className="wide">Komunikat na stronie<textarea rows={3} maxLength={2000} value={form.announcement ?? ""} onChange={(event) => set("announcement", event.target.value || null)} /></label>
           <div className="wide"><span className="settings-label">Grafika główna</span><div className="settings-artwork-row">
             <label className="admin-outline-button artwork-picker">{uploading ? "PRZESYŁANIE…" : "WYBIERZ GRAFIKĘ"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadArtwork} disabled={uploading} /></label>
-            {previewUrl && <div className="settings-artwork-preview" style={{ backgroundImage: `url("${previewUrl}")` }} aria-label="Podgląd grafiki głównej" role="img" />}
-            <span>{form.hero_image_path || "Brak grafiki — zostanie użyty motyw typograficzny."}</span>
+            <div className="settings-artwork-preview" style={{ backgroundImage: `url("${previewUrl}")` }} aria-label="Podgląd grafiki głównej" role="img" />
+            <span>{form.hero_image_path ? "Własna grafika" : "Domyślna grafika Gala Hollywood"}</span>
+            {form.hero_image_path && <button type="button" className="admin-outline-button" onClick={() => set("hero_image_path", null)}>PRZYWRÓĆ DOMYŚLNĄ</button>}
           </div><p className="admin-form-hint">JPG, PNG lub WebP · maksymalnie 20 MB. Grafika jest publiczna; nie przesyłaj dokumentów uczestników.</p></div>
           <label className="wide">Dodatkowe grafiki — ścieżka w każdej linii<textarea rows={3} value={(form.additional_image_paths ?? []).join("\n")} onChange={(event) => set("additional_image_paths", event.target.value.split("\n").map((path) => path.trim()).filter(Boolean))} /></label>
         </div>

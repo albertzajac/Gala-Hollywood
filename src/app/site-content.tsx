@@ -47,6 +47,32 @@ function formattedDate(value: string | null) {
   }).format(date);
 }
 
+function dateParts(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const zone = { timeZone: "Europe/Warsaw" };
+  return {
+    day: new Intl.DateTimeFormat("pl-PL", { ...zone, day: "numeric", month: "long", year: "numeric" }).format(date),
+    time: new Intl.DateTimeFormat("pl-PL", { ...zone, hour: "2-digit", minute: "2-digit" }).format(date),
+    weekday: new Intl.DateTimeFormat("pl-PL", { ...zone, weekday: "long" }).format(date),
+  };
+}
+
+function EventIcon({ kind }: { kind: "calendar" | "pin" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === "calendar" ? <>
+        <rect x="3.5" y="5.5" width="17" height="15" rx="2.5" />
+        <path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h2M14 14h2M8 17h2" />
+      </> : <>
+        <path d="M19.5 10c0 5-7.5 11-7.5 11s-7.5-6-7.5-11a7.5 7.5 0 1 1 15 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
+      </>}
+    </svg>
+  );
+}
+
 function publicImageUrl(path: string | null) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base || !path) return undefined;
@@ -57,6 +83,7 @@ function publicImageUrl(path: string | null) {
 export function SiteContent({ settings, copy }: { settings: PublicEventSettings | null; copy: typeof defaultCopy }) {
   const [headingFirst, ...headingRest] = (settings?.event_name ?? "Hollywood Gala").split(/\s+/);
   const date = formattedDate(settings?.starts_at ?? null);
+  const eventDate = dateParts(settings?.starts_at ?? null);
   const price = settings?.individual_price_cents;
   const heroImage = publicImageUrl(settings?.hero_image_path ?? null);
   const canRegister = Boolean(settings?.registrations_open && price !== null && settings?.starts_at
@@ -95,17 +122,23 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
             <a className="text-link" href="#evening">{copy.about} <span>{copy.pageText005}</span></a>
           </div>
           <div className="hero-meta" aria-label={copy.pageText006}>
-            <div><span>{copy.pageText007}</span><strong>{date ?? "Wkrótce"}</strong></div>
-            <div><span>{copy.pageText008}</span><strong>{settings?.venue_name ?? "Szczegóły wkrótce"}</strong>
-              {settings?.venue_address && <small>{settings.venue_address}</small>}</div>
+            <div className="hero-meta-item">
+              <span className="event-meta-icon"><EventIcon kind="calendar" /></span>
+              <div><span className="event-meta-label">{copy.pageText007}</span>
+                <strong>{eventDate?.day ?? "Wkrótce"}</strong>
+                {eventDate && <small>{eventDate.weekday} · godz. {eventDate.time}</small>}
+              </div>
+            </div>
+            <div className="hero-meta-item">
+              <span className="event-meta-icon"><EventIcon kind="pin" /></span>
+              <div><span className="event-meta-label">{copy.pageText008}</span>
+                <strong>{settings?.venue_name || "Szczegóły wkrótce"}</strong>
+                {settings?.venue_address && <small>{settings.venue_address}</small>}
+              </div>
+            </div>
           </div>
         </div>
-        <div className="hero-art" role="img" aria-label={copy.pageText009} style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111133, #17111199), url("${heroImage}")`, backgroundPosition: "center", backgroundSize: "cover" } : undefined}>
-          <div className="art-halo" />
-          <div className="art-curtain art-curtain-left" />
-          <div className="art-curtain art-curtain-right" />
-          <div className="art-frame"><span>{copy.pageText010}<br />{copy.pageText011}<br /><b>{copy.pageText012}</b></span></div>
-          <div className="art-steps"><i /><i /><i /><i /><i /></div>
+        <div className="hero-art hero-art-picture" role="img" aria-label={copy.pageText009} style={heroImage ? { backgroundImage: `linear-gradient(180deg, #17111122, #17111177), url("${heroImage}")` } : undefined}>
           <p className="art-caption">{copy.pageText013}</p>
         </div>
         <div className="hero-index"><span>{copy.pageText014}</span><i />{" "}{copy.pageText015}</div>

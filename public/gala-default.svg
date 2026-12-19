@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 840" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="35%" r="68%">
+      <stop stop-color="#80513f"/><stop offset=".35" stop-color="#432632"/><stop offset=".75" stop-color="#211927"/><stop offset="1" stop-color="#120f19"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff0b0"/><stop offset=".23" stop-color="#c88a44"/><stop offset=".47" stop-color="#ffe4a0"/><stop offset=".7" stop-color="#976034"/><stop offset="1" stop-color="#e4b46c"/>
+    </linearGradient>
+    <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#260e1b"/><stop offset=".18" stop-color="#6f2435"/><stop offset=".32" stop-color="#a34649"/><stop offset=".46" stop-color="#51182a"/><stop offset=".65" stop-color="#8f3040"/><stop offset=".82" stop-color="#491528"/><stop offset="1" stop-color="#761f34"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="1" x2=".7" y2="0">
+      <stop stop-color="#f8d78e" stop-opacity=".45"/><stop offset="1" stop-color="#ffe6aa" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#79434a"/><stop offset=".45" stop-color="#432331"/><stop offset="1" stop-color="#1b1420"/>
+    </linearGradient>
+    <pattern id="grain" width="17" height="19" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="5" r=".65" fill="#ffe8b2" opacity=".24"/><circle cx="13" cy="14" r=".55" fill="#ffe8b2" opacity=".18"/>
+    </pattern>
+    <pattern id="windows" width="14" height="18" patternUnits="userSpaceOnUse">
+      <rect x="5" y="4" width="3" height="7" rx="1" fill="#d9a762" opacity=".65"/>
+    </pattern>
+    <clipPath id="stage"><path d="M118 666V334C118 186 219 84 360 70c141 14 242 116 242 264v332Z"/></clipPath>
+    <g id="spark" fill="url(#gold)">
+      <path d="M0-15 2.5-3 13 0 2.5 3 0 15-2.5 3-13 0-2.5-3Z"/>
+    </g>
+    <g id="curtain">
+      <path d="M0 0h182c-6 101-26 193-57 277-22 60-49 117-74 159 14 80 37 155 79 233L0 710Z" fill="url(#velvet)"/>
+      <path d="M26 0c-8 131-2 268 27 418-3 103 11 199 45 264M61 0c-8 136-9 268-7 411 8 103 21 191 52 258M99 0c-18 159-30 295-44 409M139 0c-24 166-48 303-84 410M171 0c-25 168-60 308-116 415" fill="none" stroke="#e17869" stroke-opacity=".22" stroke-width="5"/>
+      <path d="M0 394c17 13 34 21 55 23l7 23c-24-2-44-11-62-23Z" fill="url(#gold)"/>
+      <path d="M52 434c10 22 17 42 21 66" fill="none" stroke="#d7a65d" stroke-width="3"/>
+      <path d="m73 495-8 22 16 0Z" fill="url(#gold)"/>
+    </g>
+  </defs>
+  <rect width="720" height="840" fill="#18121c"/>
+  <rect width="720" height="840" fill="url(#sky)"/>
+  <path d="M76 692V337C76 158 199 41 360 24c161 17 284 134 284 313v355" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M88 690V338C88 167 206 54 360 38c154 16 272 129 272 300v352" fill="none" stroke="#b37c48" stroke-width="2"/>
+  <path d="M102 685V339C102 175 213 68 360 52c147 16 258 123 258 287v346" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <g clip-path="url(#stage)">
+    <path d="M134 600 329 90 380 87 166 613Z" fill="url(#beam)"/>
+    <path d="m586 600-195-510-51-3 214 526Z" fill="url(#beam)"/>
+    <path d="M180 620 409 109 433 120 204 625ZM540 620 311 109 287 120 516 625Z" fill="url(#beam)" opacity=".55"/>
+    <g opacity=".8">
+      <use href="#spark" transform="translate(207 260) scale(.8)"/><use href="#spark" transform="translate(504 239) scale(.65)"/>
+      <use href="#spark" transform="translate(269 176) scale(.42)"/><use href="#spark" transform="translate(439 164) scale(.46)"/>
+      <use href="#spark" transform="translate(179 349) scale(.4)"/><use href="#spark" transform="translate(541 331) scale(.45)"/>
+      <use href="#spark" transform="translate(316 242) scale(.32)"/><use href="#spark" transform="translate(411 252) scale(.3)"/>
+    </g>
+    <g fill="#eac88c" opacity=".8">
+      <circle cx="245" cy="220" r="2"/><circle cx="467" cy="204" r="2"/><circle cx="190" cy="300" r="1.7"/><circle cx="527" cy="279" r="2"/><circle cx="354" cy="135" r="2"/><circle cx="295" cy="205" r="1.5"/><circle cx="469" cy="289" r="1.5"/>
+    </g>
+    <circle cx="360" cy="367" r="91" fill="#e9b46b" opacity=".12"/>
+    <circle cx="360" cy="367" r="74" fill="none" stroke="#e2b474" stroke-opacity=".7" stroke-width="1.5"/>
+    <circle cx="360" cy="367" r="63" fill="none" stroke="#e2b474" stroke-opacity=".45"/>
+    <use href="#spark" transform="translate(360 367) scale(2.4)"/>
+    <path d="M112 552h30v-49h14v-20h14v20h13v-67h10v-14h8v14h11v80h16v-42h12v-19h12v19h14v67h15v-40h12v-26h13v-22h8v22h15v71h19v-38h17v-30h12v30h17v53h18v-75h12v-20h12v20h15v42h17v-78h12v-20h9v20h13v53h15v-35h15v-53h9v-18h9v18h12v75h19v-41h13v-16h10v16h17v57h36v125H112Z" fill="#2b2029"/>
+    <path d="M112 552h30v-49h14v-20h14v20h13v-67h10v-14h8v14h11v80h16v-42h12v-19h12v19h14v67h15v-40h12v-26h13v-22h8v22h15v71h19v-38h17v-30h12v30h17v53h18v-75h12v-20h12v20h15v42h17v-78h12v-20h9v20h13v53h15v-35h15v-53h9v-18h9v18h12v75h19v-41h13v-16h10v16h17v57h36v125H112Z" fill="url(#windows)" opacity=".8"/>
+    <path d="M100 619q260-51 520 0v92H100Z" fill="url(#floor)"/>
+    <g fill="none" stroke="url(#gold)" stroke-opacity=".65">
+      <path d="M120 633q240-37 480 0M108 650q252-32 504 0M96 669q264-25 528 0M87 691q273-19 546 0" stroke-width="2"/>
+      <path d="m315 609-93 99m123-103-27 106m57-106 27 106m3-102 93 99" stroke-width="1"/>
+    </g>
+  </g>
+  <use href="#curtain"/><use href="#curtain" transform="translate(720 0) scale(-1 1)"/>
+  <path d="M0 0h720v58c-91 46-199 38-277-11-52 40-114 40-166 0C199 96 91 104 0 58Z" fill="url(#velvet)"/>
+  <path d="M0 55c91 46 199 38 277-11 52 40 114 40 166 0 78 49 186 57 277 11" fill="none" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M0 730q360-42 720 0v110H0Z" fill="url(#floor)"/>
+  <path d="M0 730q360-42 720 0M0 746q360-40 720 0M0 769q360-35 720 0" fill="none" stroke="url(#gold)" stroke-opacity=".7" stroke-width="2"/>
+  <path d="M12 12h696v816H12Z" fill="none" stroke="url(#gold)" stroke-opacity=".65" stroke-width="2"/>
+  <path d="M25 25h45m-45 0v45m670-45h-45m45 0v45M25 815h45m-45 0v-45m670 45h-45m45 0v-45" fill="none" stroke="#dfae66" stroke-width="2"/>
+  <rect width="720" height="840" fill="url(#grain)" opacity=".38" pointer-events="none"/>
+</svg>
