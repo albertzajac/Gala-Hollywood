@@ -21,6 +21,8 @@ function errorResponse(message: string, status: number) {
 }
 
 function mapDatabaseError(message: string) {
+  if (message.includes("DUPLICATE_PARTICIPANT_EMAIL")) return { message: "Zgłoszenie na ten adres e-mail już istnieje.", status: 409 };
+  if (message.includes("DUPLICATE_PARTICIPANT_NAME")) return { message: "Zgłoszenie na to imię i nazwisko już istnieje.", status: 409 };
   if (message.includes("AGE_NOT_ALLOWED")) return { message: "Wiek uczestnika jest poza zakresem dopuszczonym przez organizatora.", status: 400 };
   if (message.includes("INVALID_CONSENT_CHOICE")) return { message: "Sprawdź sposób dostarczenia zgody opiekuna.", status: 400 };
   if (message.includes("GROUP_FULL")) return { message: "Ta grupa osiągnęła maksymalną liczbę uczestników. Wpisz inną nazwę grupy, aby kontynuować.", status: 409 };

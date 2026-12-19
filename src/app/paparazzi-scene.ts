@@ -14,7 +14,7 @@ export const freshWorld = (): RunnerWorld => ({
   objects: [{ lane: 0, depth: 0.3, kind: "camera" }, { lane: 1, depth: 0.05, kind: "coin" }],
 });
 
-export const runnerScore = (w: RunnerWorld) => Math.floor(w.elapsed * 5) + w.coins * 25 + w.passed * 10 + w.bonus;
+export const runnerScore = (w: RunnerWorld) => Math.floor(w.elapsed * 5 + w.coins * 25 + w.passed * 10 + w.bonus);
 const laneX = (lane: number, d: number) => 360 + (lane - 1) * (37 + 157 * d);
 const floorY = (d: number) => 64 + 180 * d * d;
 

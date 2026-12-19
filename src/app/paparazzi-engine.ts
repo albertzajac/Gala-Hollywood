@@ -1,8 +1,9 @@
 import type { CoinKind, RunnerWorld } from "./paparazzi-scene";
 
 export function runnerSpeed(level: number) {
-  // Gradually approaches a playable ceiling.
-  return .22 + .48 * (1 - Math.exp(-Math.max(0, level - 1) / 17));
+  const earlySpeed = (n: number) => .22 + .48 * (1 - Math.exp(-Math.max(0, n - 1) / 17));
+  const extra = Math.max(0, level - 10);
+  return earlySpeed(Math.min(level, 10)) + .07 * extra + .0015 * extra * (extra + 1) / 2;
 }
 
 export function advanceRunner(w: RunnerWorld, dt: number, random: () => number = Math.random) {
@@ -10,6 +11,7 @@ export function advanceRunner(w: RunnerWorld, dt: number, random: () => number =
   w.elapsed += step;
   w.level = 1 + Math.floor(w.elapsed / 12);
   const wasFlying = w.flight > 0;
+  w.bonus += 15 * Math.min(step, w.flight);
   for (const key of ["flight", "shield", "magnet", "slow", "double", "grace", "effectTime", "jump"] as const) {
     w[key] = Math.max(0, w[key] - step);
   }
@@ -28,8 +30,9 @@ export function advanceRunner(w: RunnerWorld, dt: number, random: () => number =
       kind = "blue"; w.blueSpawned = true;
     } else {
       const roll = random();
-      if (w.level >= 10 && w.flight === 0 && roll < .15) kind = "blue";
-      else if (roll < .29) {
+      if (w.level >= 10 && w.flight === 0 && roll < .15) {
+        if (roll < .075) kind = "blue";
+      } else if (roll < .29) {
         const powers = ["shield", "magnet", "slow", "double"] as const;
         kind = powers[Math.min(3, Math.floor(random() * 4))];
       }
@@ -47,7 +50,8 @@ export function advanceRunner(w: RunnerWorld, dt: number, random: () => number =
         (w.magnet > 0 && object.kind !== "blue" && Math.abs(object.lane - w.lane) <= 1);
       if (!collected) continue;
       w.coins++; w.pickup = 1;
-      if (w.double > 0) w.bonus += 25;
+      const multiplier = (w.flight > 0 ? 4 : 1) * (w.double > 0 ? 2 : 1);
+      w.bonus += 25 * (multiplier - 1);
       if (object.kind !== "coin") {
         w.effect = object.kind; w.effectTime = 2.5;
         if (object.kind === "blue") { w.flight = 8; w.jump = 0; w.grace = 1; }
@@ -61,7 +65,11 @@ export function advanceRunner(w: RunnerWorld, dt: number, random: () => number =
         (w.flight > 0 || w.jump < .17 || w.jump > .61);
       if (collision && w.shield > 0) { w.shield = 0; w.grace = .8; }
       else if (collision) hit = true;
-      else { w.passed++; if (w.double > 0) w.bonus += 10; }
+      else {
+        w.passed++;
+        const multiplier = (w.flight > 0 ? 4 : 1) * (w.double > 0 ? 2 : 1);
+        w.bonus += 10 * (multiplier - 1);
+      }
     }
   }
   w.objects = w.objects.filter(o => o.depth < 1.1 && !(o.kind !== "camera" && o.checked));

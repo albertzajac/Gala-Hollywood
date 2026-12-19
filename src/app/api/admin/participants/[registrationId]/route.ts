@@ -33,6 +33,8 @@ export async function PATCH(request: Request, context: Context) {
   });
   if (error) {
     const status = error.message.includes("FORBIDDEN") ? 403 : error.message.includes("NOT_FOUND") ? 404 : 400;
+    if (error.message.includes("DUPLICATE_PARTICIPANT_EMAIL")) return Response.json({ error: "Ten adres e-mail jest już przypisany do innego uczestnika." }, { status: 409 });
+    if (error.message.includes("DUPLICATE_PARTICIPANT_NAME")) return Response.json({ error: "To imię i nazwisko jest już na liście uczestników." }, { status: 409 });
     return Response.json({ error: error.message.includes("MINOR_DOCUMENT_REQUIRED")
       ? "Dodanie osoby niepełnoletniej wymaga wcześniej przesłanej zgody."
       : "Nie udało się zapisać danych. Sprawdź wartości i spróbuj ponownie." }, { status });

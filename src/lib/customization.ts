@@ -12,8 +12,8 @@ export const defaultCopy = {
   gameKicker: "CHWILA ODPOCZYNKU", gameResume: "Wznów grę",
   gameCoins: "Monety", gameLevel: "Poziom", gameBest: "Rekord", gamePause: "Pauza",
   gameFlight: "Lot", gameShield: "Tarcza", gameMagnet: "Magnes", gameSlow: "Spowolnienie", gameDouble: "Podwójne punkty",
-  gamePowerHelp: "Od 10. poziomu niebieska moneta daje 8 sekund lotu nad miastem. Omijaj helikoptery zmianą pasa. Fioletowa moneta daje tarczę, zielona przyciąga pobliskie monety, różowa spowalnia grę, a pomarańczowa podwaja punkty za monety i przeszkody.",
-  gameRewards: "Zbieraj złote monety za 25 punktów. Unikaj aparatów za 10 punktów. Tempo rośnie wraz z poziomem. Rekord zapisuje się na tym urządzeniu.",
+  gamePowerHelp: "Od 10. poziomu niebieska moneta daje 8 sekund lotu i czterokrotne punkty. Omijaj helikoptery zmianą pasa. Fioletowa moneta daje tarczę, zielona przyciąga monety, różowa spowalnia grę, a pomarańczowa podwaja punkty za monety i przeszkody.",
+  gameRewards: "Zbieraj złote monety za 25 punktów. Unikaj aparatów za 10 punktów. Od 10. poziomu tempo coraz mocniej rośnie. Rekord zapisuje się na tym urządzeniu.",
   countdownKicker: "ODLICZANIE", countdownDays: "dni", countdownHours: "godz.", countdownMinutes: "min", countdownSeconds: "sek",
   pageText000: "Strona główna",
   pageText001: "Nawigacja główna",
@@ -155,6 +155,7 @@ export const defaultCopy = {
 
 // Zachowujemy własne teksty organizatora. Dawne wartości domyślne otrzymują nowe brzmienie.
 const previousDefaults: Partial<Record<keyof typeof defaultCopy, string>> = {
+  gamePowerHelp: "Od 10. poziomu niebieska moneta daje 8 sekund lotu nad miastem. Omijaj helikoptery zmianą pasa. Fioletowa moneta daje tarczę, zielona przyciąga pobliskie monety, różowa spowalnia grę, a pomarańczowa podwaja punkty za monety i przeszkody.", gameRewards: "Zbieraj złote monety za 25 punktów. Unikaj aparatów za 10 punktów. Tempo rośnie wraz z poziomem. Rekord zapisuje się na tym urządzeniu.",
   countdownKicker: "HOLLYWOOD GALA",
   pageText000: "Hollywood Gala — strona główna",
   pageText024: "W TWOIM KALENDARZU",
