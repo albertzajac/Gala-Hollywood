@@ -153,16 +153,19 @@ export function SiteContent({ settings, copy }: { settings: PublicEventSettings 
         <div className="intro-note" aria-hidden="true"><CinemaMark reel /></div>
       </section>
 
-      {(copy.program || copy.programPending || settings?.group_enabled) && <section className="evening-guide">
+      {(copy.program || copy.programPending || copy.dresscode) && <section className="evening-guide">
         {(copy.program || copy.programPending) && <article className="evening-guide-card program-card" id="program">
           <h2>{copy.programTitle}</h2>
           {programLines.length > 1 ? <ol className="program-timeline">{programLines.map((line, index) => <li key={index}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{line}</li>)}</ol> : <p>{programLines[0] || copy.programPending}</p>}
         </article>}
-        {settings?.group_enabled && <article className="evening-guide-card" id="groups"><h2>{copy.groupsTitle}</h2><p>{copy.groups || defaultCopy.groups}</p></article>}
+        {copy.dresscode && <article className="evening-guide-card dresscode-card" id="dresscode">
+          <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
+          <h2>{copy.dresscodeTitle}</h2><p>{copy.dresscode}</p>
+        </article>}
       </section>}
-      {copy.dresscode && <section className="dresscode-section" id="dresscode">
-        <div className="dresscode-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M18 5 9 10 5 39h13l6-12 6 12h13l-4-29-9-5-6 7Z"/><path d="m18 5 6 22 6-22M14 8l5 8-3 4 8 7 8-7-3-4 5-8M24 12l-3 5 3 6 3-6Z"/></svg></div>
-        <div><h2>{copy.dresscodeTitle}</h2><p>{copy.dresscode}</p></div>
+      {settings?.group_enabled && <section className="group-info-section" id="groups">
+        <div className="group-info-mark" aria-hidden="true">?</div>
+        <div><h2>{copy.groupsTitle}</h2><p>{copy.groups || defaultCopy.groups}</p></div>
       </section>}
       {mapQuery && <section className="venue-map" id="venue-map">
         <div className="venue-map-info"><span className="venue-map-pin"><EventIcon kind="pin" /></span>
