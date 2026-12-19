@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { processRegistrationConfirmation } from "@/lib/mail/worker";
+import { dispatchFresh, processRegistrationConfirmation } from "@/lib/mail/worker";
+import { after } from "next/server";
 import { checkRateLimit, RateLimitUnavailableError, rateLimitedResponse, unavailableResponse } from "@/lib/security/rate-limit";
 import { InputValidationError, parseRegistrationInput } from "@/lib/registration/validation";
 import { resolveFavoriteColor } from "@/lib/registration/favorite-color";
@@ -157,6 +158,9 @@ export async function POST(request: Request) {
     } catch {
       // The registration is saved. The scheduled worker can retry a pending message.
       console.error("Immediate registration confirmation failed", data.registration_id);
+    }
+    if (input.registrationType === "group" && !data.replayed) {
+      after(async () => { await dispatchFresh({ discounts: true }); });
     }
     return Response.json({
       success: true,

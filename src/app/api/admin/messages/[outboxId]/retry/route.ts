@@ -1,4 +1,5 @@
 import { requireAdminApi } from "@/lib/security/admin-api";
+import { dispatchFresh } from "@/lib/mail/worker";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ outboxId: string }> };
@@ -21,6 +22,11 @@ export async function POST(request: Request, context: Context) {
   } catch {
     return Response.json({ error: "Nieprawidłowe dane." }, { status: 400 });
   }
+  if (body.sendPending === true) {
+    // No reset: a pending row must still be due, untouched and unclaimed.
+    const accepted = await dispatchFresh({ retryId: outboxId });
+    return Response.json({ accepted: accepted === 1 }, { headers: { "Cache-Control": "no-store" } });
+  }
   const { error } = await auth.session.supabase.rpc("admin_retry_email", {
     p_outbox_id: outboxId,
     p_confirm_not_accepted: body.confirmNotAccepted === true,
@@ -29,5 +35,6 @@ export async function POST(request: Request, context: Context) {
     return Response.json({ error: "Nie znamy wyniku poprzedniej próby, a bezpieczny okres idempotencji Resend minął. Sprawdź zdarzenie w Resend. Jeśli wiadomość nie została przyjęta, potwierdź to i ponów wysyłkę." }, { status: 409 });
   }
   if (error) return Response.json({ error: "Ta wiadomość nie może być teraz ponowiona." }, { status: error.message.includes("FORBIDDEN") ? 403 : 400 });
+  await dispatchFresh({ retryId: outboxId });
   return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
 }

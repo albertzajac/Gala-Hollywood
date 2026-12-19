@@ -42,7 +42,9 @@ export function Broadcast({ template, busy, setBusy }: {
         setAccepted(false);
         setPreview({ ...result, template });
       } else {
-        setNotice("Dodano do kolejki wiadomości na " + result.queued + " adresów. Status znajdziesz w Centrum wiadomości.");
+        setNotice(result.accepted === result.queued
+          ? "Resend przyjął wszystkie wiadomości (" + result.queued + ")."
+          : "Rozpoczęto wysyłkę. Resend przyjął dotąd " + (result.accepted ?? 0) + " z " + result.queued + ". Sprawdź status w Centrum wiadomości przed kolejną wysyłką.");
       }
     } catch (reason) {
       setNotice(reason instanceof Error && !(reason instanceof TypeError || reason instanceof SyntaxError)
@@ -81,7 +83,7 @@ export function Broadcast({ template, busy, setBusy }: {
           <button type="button" className="admin-outline-button" disabled={busy}
             onClick={() => dialog.current?.close()}>Anuluj</button>
           <button type="button" className="admin-primary-button" disabled={busy || !accepted}
-            onClick={() => void submit("send")}>{busy ? "Dodawanie do kolejki…" : "Wyślij do wszystkich"}</button>
+            onClick={() => void submit("send")}>{busy ? "Wysyłanie…" : "Wyślij do wszystkich"}</button>
         </div>
       </>}
     </dialog>

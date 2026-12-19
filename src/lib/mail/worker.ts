@@ -74,7 +74,7 @@ export function renderEmail(message: OutboxMessage) {
     .replace(/[^.!?\n]*\{\{id\}\}[^.!?\n]*[.!?]?/gi, "")
     .replace(/\{\{(name|event|amount|discount)\}\}/g, (_, key: string) => substitutions[key]).trim();
   let subject: string, heading: string, body: string, footer: string;
-  if (custom) {
+  if (custom && (message.mail_type !== "group_discount" || (fill(custom.subject) && fill(custom.body)))) {
     subject = fill(custom.subject);
     heading = fill(custom.heading);
     body = fill(custom.body);
@@ -103,7 +103,7 @@ export function renderEmail(message: OutboxMessage) {
 }
 
 // Color is optional. A failed lookup must never prevent an email from being sent.
-async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient): Promise<void> {
+async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient): Promise<false | void> {
   if (/^#[0-9a-f]{6}$/i.test(String(message.template_data?.favorite_color_hex ?? ""))) return;
   let color = DEFAULT_GALA_COLOR;
   try {
@@ -125,7 +125,8 @@ async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient
     const { data, error } = await admin.from("email_outbox").update({ template_data: template })
       .eq("id", message.id).eq("lease_token", message.lease_token).eq("status", "sending")
       .select("id").abortSignal(AbortSignal.timeout(1_500)).maybeSingle();
-    if (error || !data) throw new Error("Color snapshot unavailable");
+    if (!error && !data) return false; // The item is no longer leased to this worker.
+    if (error) throw error;
     message.template_data = template;
   } catch {
     // Keep the original payload for retries when the snapshot cannot be saved.
@@ -134,7 +135,7 @@ async function applyParticipantColor(message: OutboxMessage, admin: WorkerClient
 }
 
 export async function deliver(message: OutboxMessage, admin: WorkerClient, apiKey: string, from: string, timeoutMs = 8_000) {
-  await applyParticipantColor(message, admin);
+  if (await applyParticipantColor(message, admin) === false) return false;
   try {
     const rendered = renderEmail(message);
     const response = await fetch("https://api.resend.com/emails", {
@@ -157,7 +158,7 @@ export async function deliver(message: OutboxMessage, admin: WorkerClient, apiKe
         p_result_unknown: response.status >= 500 || (response.status === 409 && Boolean(result.message?.includes("concurrent"))),
       });
       if (error) console.error("Outbox item could not record provider failure", message.id);
-      return;
+      return false;
     }
     const { error } = await admin.rpc("finish_email_outbox", {
       p_outbox_id: message.id,
@@ -168,6 +169,7 @@ export async function deliver(message: OutboxMessage, admin: WorkerClient, apiKe
       p_result_unknown: false,
     });
     if (error) console.error("Outbox item could not record provider acceptance", message.id);
+    return true;
   } catch (error) {
     const messageText = error instanceof Error ? error.message : "Network error";
     const { error: finishError } = await admin.rpc("finish_email_outbox", {
@@ -178,6 +180,7 @@ export async function deliver(message: OutboxMessage, admin: WorkerClient, apiKe
       p_result_unknown: true,
     });
     if (finishError) console.error("Outbox item could not record network failure", message.id);
+    return false;
   }
 }
 
@@ -223,6 +226,80 @@ async function cleanExpiredUploads(admin: WorkerClient) {
   if (ticketError) console.error("Expired upload tickets could not be removed", expired.length);
 }
 
+type Target = { keys: string[] } | { retryId: string } | { discounts: true };
+
+// Each first attempt is claimed with a conditional UPDATE. If the scheduled
+// worker won the race, the row is no longer pending and is not returned.
+async function claimFresh(admin: WorkerClient, target: Target) {
+  let ids: string[] = [];
+  if ("discounts" in target) {
+    const { data, error } = await admin.from("email_outbox").select("id")
+      .eq("mail_type", "group_discount").eq("status", "pending").eq("attempts", 0)
+      .lte("next_attempt_at", "now").is("resend_id", null).eq("result_unknown", false)
+      .order("queued_at").limit(4)
+      .abortSignal(AbortSignal.timeout(2500));
+    if (error) throw error;
+    ids = (data ?? []).map(row => row.id);
+    if (!ids.length) return [];
+  }
+  const now = new Date().toISOString();
+  let query = admin.from("email_outbox").update({
+    status: "sending", attempts: 1, locked_at: now, last_attempt_at: now,
+    updated_at: now, lease_token: crypto.randomUUID(),
+  }).eq("status", "pending").eq("attempts", 0).is("resend_id", null).eq("result_unknown", false);
+  if ("keys" in target) query = query.eq("mail_type", "organizer_message").in("idempotency_key", target.keys);
+  else if ("retryId" in target) query = query.eq("id", target.retryId).lte("next_attempt_at", "now");
+  else query = query.eq("mail_type", "group_discount").in("id", ids);
+  const { data, error } = await query.select("*").abortSignal(AbortSignal.timeout(3000));
+  if (error) throw error;
+  return (data ?? []) as OutboxMessage[];
+}
+
+function mailConfig() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!url || !key || !apiKey || !from) throw new Error("Missing mail configuration");
+  return { admin: createWorkerClient(url, key), apiKey, from };
+}
+type MailConfig = ReturnType<typeof mailConfig>;
+
+async function sendChunk(config: MailConfig, messages: OutboxMessage[]) {
+  const results = await Promise.allSettled(messages.map(message =>
+    deliver(message, config.admin, config.apiKey, config.from, 5000)));
+  const accepted = results.filter(r => r.status === "fulfilled" && r.value).length;
+  if (accepted < messages.length) console.warn("Mail batch incomplete", { accepted, claimed: messages.length });
+  return accepted;
+}
+
+// Only work on rows already committed to the outbox. Never insert a second
+// copy on timeout. Remaining rows and retries belong to the scheduled worker.
+export async function dispatchFresh(target: Target, budgetMs = 12_000) {
+  let accepted = 0;
+  try {
+    const config = mailConfig();
+    const end = Date.now() + budgetMs;
+    let offset = 0;
+    do {
+      if ("keys" in target && offset >= target.keys.length) break;
+      const chunk = "keys" in target ? { keys: target.keys.slice(offset, offset + 4) } : target;
+      const messages = await claimFresh(config.admin, chunk);
+      const sent = await sendChunk(config, messages);
+      accepted += sent;
+      offset += 4;
+      if ("retryId" in target || sent < messages.length ||
+        ("discounts" in target && messages.length < 4) ||
+        ("keys" in target && offset >= target.keys.length)) break;
+      await new Promise(resolve => setTimeout(resolve, 1050));
+    } while (Date.now() < end);
+  } catch (error) {
+    console.error("Immediate mail dispatch unavailable, leaving queued mail for retry",
+      (error as { code?: string })?.code ?? "configuration or connection");
+  }
+  return accepted;
+}
+
 export default async function handler() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -233,18 +310,33 @@ export default async function handler() {
     return;
   }
   const admin = createWorkerClient(url, serviceRoleKey);
-  await cleanExpiredUploads(admin);
   if (!resendKey || !from) {
     console.error("Outbox worker is missing Resend configuration; queued messages remain pending");
+    await cleanExpiredUploads(admin);
     return;
   }
-
-  const { data, error } = await admin.rpc("claim_email_outbox", { p_limit: 8 });
-  if (error) {
-    console.error("Outbox worker could not claim messages", error.code);
-    return;
+  const end = Date.now() + 15_000;
+  let claimed = 0, accepted = 0;
+  do {
+    const { data, error } = await admin.rpc("claim_email_outbox", { p_limit: 4 })
+      .abortSignal(AbortSignal.timeout(3500));
+    if (error) {
+      console.error("Outbox worker could not claim messages", error.code);
+      break;
+    }
+    const messages = (data ?? []) as OutboxMessage[];
+    if (!messages.length) break;
+    claimed += messages.length;
+    const sent = await sendChunk({ admin, apiKey: resendKey.trim(), from: from.trim() }, messages);
+    accepted += sent;
+    if (messages.length < 4 || sent < messages.length) break;
+    await new Promise(resolve => setTimeout(resolve, 1050));
+  } while (Date.now() < end);
+  console.info("Outbox run", { claimed, accepted });
+  try {
+    await cleanExpiredUploads(admin);
+  } catch {
+    console.warn("Expired upload cleanup unavailable");
   }
-  const messages = (data ?? []) as OutboxMessage[];
-  await Promise.all(messages.map((message) => deliver(message, admin, resendKey, from)));
 }
 

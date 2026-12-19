@@ -2,6 +2,8 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { requireAdminApi } from "@/lib/security/admin-api";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { defaultTemplate } from "@/lib/customization";
+import { after } from "next/server";
+import { dispatchFresh } from "@/lib/mail/worker";
 
 export const runtime = "nodejs";
 const validity = 5 * 60_000;
@@ -81,14 +83,21 @@ export async function POST(request: Request) {
   }
 
   // One atomic insert. The unique outbox keys also protect against a repeated confirmation.
-  const queued = await admin.from("email_outbox").insert(people.map(person => ({
+  const items = people.map(person => ({
     recipient: person.email, mail_type: "organizer_message",
     participant_id: person.participant_id, registration_id: person.id,
     idempotency_key: "broadcast:" + batch + ":" + person.id,
     template_data: { custom: template, event_name: event, first_name: person.first_name,
       amount_due_cents: person.amount_due_cents, discount_cents: person.discount_cents },
-  })));
+  }));
+  const queued = await admin.from("email_outbox").insert(items);
   if (queued.error?.code === "23505") return reply({ error: "Ta wysyłka już trafiła do kolejki. Nie dodano kopii." }, 409);
   if (queued.error) return reply({ error: "Nie udało się potwierdzić wysyłki. Sprawdź Centrum wiadomości przed kolejną próbą." }, 503);
-  return reply({ queued: people.length });
+  const messageKeys = items.map(item => item.idempotency_key);
+  const accepted = await dispatchFresh({ keys: messageKeys.slice(0, 4) });
+  if (messageKeys.length > 4) after(async () => {
+    await new Promise(resolve => setTimeout(resolve, 1050));
+    await dispatchFresh({ keys: messageKeys.slice(4) });
+  });
+  return reply({ queued: people.length, accepted });
 }

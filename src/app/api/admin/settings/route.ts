@@ -1,4 +1,6 @@
 import { requireAdminApi } from "@/lib/security/admin-api";
+import { dispatchFresh } from "@/lib/mail/worker";
+import { after } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,5 +30,6 @@ export async function PATCH(request: Request) {
       : "Nie udało się zapisać ustawień. Sprawdź wartości i spróbuj ponownie.");
     return Response.json({ error: message }, { status: 400 });
   }
+  after(async () => { await dispatchFresh({ discounts: true }); });
   return Response.json({ saved: true });
 }

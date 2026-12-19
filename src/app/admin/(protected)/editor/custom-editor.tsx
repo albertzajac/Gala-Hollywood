@@ -50,6 +50,7 @@ export function CustomEditor() {
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
+  const [deliveryNotice, setDeliveryNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"site" | "mail" | "age" | "modules">("site");
   const [previewSection, setPreviewSection] = useState("home");
@@ -89,13 +90,18 @@ export function CustomEditor() {
     } catch (e) { setNotice(e instanceof Error ? e.message : "Błąd zapisu."); } finally { setBusy(false); }
   }
   async function send() {
+    if (busy) return;
     if (!window.confirm("Wysłać zapisany szablon do " + email + "?")) return;
     setBusy(true);
+    setDeliveryNotice("Trwa wysyłka…");
     try {
       const r = await fetch("/api/admin/send-message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
       const b = await r.json(); if (!r.ok) throw Error(b.error);
-      setNotice("Wiadomość dodana do kolejki."); setEmail("");
-    } catch (e) { setNotice(e instanceof Error ? e.message : "Błąd wysyłki."); } finally { setBusy(false); }
+      setDeliveryNotice(b.accepted ? "Resend przyjął wiadomość do wysyłki."
+        : "Wiadomość jest w kolejce. Sprawdź jej status przed ponowną wysyłką.");
+      setEmail("");
+    } catch (e) { setDeliveryNotice(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError)
+      ? e.message : "Brak odpowiedzi. Sprawdź status przed ponowną wysyłką."); } finally { setBusy(false); }
   }
   return <div className="admin-page"><header className="admin-page-header"><div><p className="admin-kicker">PANEL ORGANIZATORA</p><h1>Treści i <em>e-maile.</em></h1></div></header>
     <div className="editor-tabs" role="tablist" aria-label="Ustawienia treści">
@@ -134,9 +140,10 @@ export function CustomEditor() {
       {notice && <p role="status" className="admin-notice">{notice}</p>}
       <button className="admin-primary-button" disabled={!ready || busy} onClick={save}>ZAPISZ USTAWIENIA</button>
       <div hidden={tab !== "mail"}><section className="admin-edit-card settings-section"><h2>Wiadomość na jeden adres</h2>
-        <p>Najpierw zapisz szablon. Wiadomość trafi do kolejki wysyłkowej.</p>
+        <p>Najpierw zapisz szablon „Kolejny mail”. Po potwierdzeniu rozpoczniemy wysyłkę.</p>
         <label>Adres odbiorcy<input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <button className="admin-outline-button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onClick={send}>WYŚLIJ</button>
+        <button type="button" className="admin-outline-button" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onClick={send}>WYŚLIJ</button>
+        {deliveryNotice && <p className="admin-notice" role="status">{deliveryNotice} <a href="/admin/messages">Centrum wiadomości</a></p>}
       </section>
       {ready && tab === "mail" && <Broadcast template={config.followup} busy={busy} setBusy={setBusy} />}
       </div>

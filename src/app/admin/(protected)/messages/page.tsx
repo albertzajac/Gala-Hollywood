@@ -54,7 +54,9 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
           <td>{new Intl.DateTimeFormat("pl-PL", { dateStyle: "short", timeStyle: "short" }).format(new Date(row.sent_at ?? row.last_attempt_at ?? row.queued_at))}</td>
           <td>{row.resend_id ?? "—"}</td>
           <td className="message-error-cell">{row.last_error ?? "—"}</td>
-          <td>{row.status === "failed" ? <RetryEmailButton outboxId={row.id} /> : "—"}</td>
+          <td>{row.status === "failed" ? <RetryEmailButton outboxId={row.id} />
+            : row.status === "pending" && !row.attempts && !row.result_unknown && !row.resend_id
+              ? <RetryEmailButton outboxId={row.id} sendPending /> : "—"}</td>
         </tr>)}</tbody>
       </table>{rows.length === 0 && <p className="admin-empty-state">Nie ma wiadomości dla tego filtra.</p>}</div>}
       {rows.length === 200 && <p className="admin-form-hint">Wyświetlono maksymalnie 200 ostatnich wiadomości. Użyj filtra statusu, aby zawęzić listę.</p>}

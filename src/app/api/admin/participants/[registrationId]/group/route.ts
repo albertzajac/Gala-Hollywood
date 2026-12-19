@@ -1,4 +1,6 @@
 import { requireAdminApi } from "@/lib/security/admin-api";
+import { dispatchFresh } from "@/lib/mail/worker";
+import { after } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,5 +34,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ regis
     };
     return Response.json({ error: messages[error.message] ?? "Nie udało się zmienić grupy uczestnika." }, { status: 400 });
   }
+  after(async () => { await dispatchFresh({ discounts: true }); });
   return Response.json({ saved: true });
 }
