@@ -2124,17 +2124,21 @@ const rules={
     "Zbieraj monety i bonusy. Za każde pięć monet z rzędu dostajesz dodatkowe punkty. Po monety nad aparatami wyskakuj."]
 };
 export function PaparazziGame({copy}:{copy:typeof defaultCopy}){
-  const [mode,choose]=useState<keyof typeof rules>("classic");
+  const [selected,choose]=useState<keyof typeof rules>("classic");
   const help=useRef<HTMLDialogElement>(null);
+  const enabled={classic:copy.moduleGameClassic!=="false",dubler:copy.moduleGameDubler!=="false",negative:copy.moduleGameNegative!=="false"};
+  const visible=(["classic","dubler","negative"] as const).filter(key=>enabled[key]);
+  if(copy.moduleGame==="false"||!visible.length)return null;
+  const mode=enabled[selected]?selected:visible[0];
   const games={negative:"Negatyw 3D",dubler:"Dubler",classic:copy.gameTitle};
   function openHelp(){window.dispatchEvent(new Event("gh-rules"));help.current?.showModal();}
   return <section className="gh-cine" id="game" aria-label="Gry na gali"
     onKeyDown={e=>{if(e.key==="?"&&!help.current?.open){e.preventDefault();openHelp();}}}>
     <style>{cinemaCss+galleryCss}</style>
     <div className="gh-choice">
-      <span>Wybierz grę</span>
-      <div role="group" aria-label="Wybierz grę">
-        {(["classic","dubler","negative"] as const).map(key=><button type="button" key={key} aria-pressed={mode===key}
+      <span>{visible.length>1?"Wybierz grę":games[mode]}</span>
+      <div role="group" aria-label={visible.length>1?"Wybierz grę":"Zasady gry"}>
+        {visible.length>1 && visible.map(key=><button type="button" key={key} aria-pressed={mode===key}
           aria-label={games[key]} onClick={()=>{if(mode!==key){window.dispatchEvent(new Event("gh-rules"));choose(key);}}}>
           {key==="classic"?<><span className="gh-long">{games[key]}</span><span className="gh-short">Ucieczka</span></>:games[key]}
         </button>)}
@@ -2147,9 +2151,9 @@ export function PaparazziGame({copy}:{copy:typeof defaultCopy}){
         <button type="button" className="gh-accept" onClick={()=>help.current?.close()}>Jasne!</button>
       </div>
     </dialog>
-    <Negative active={mode==="negative"}/>
-    <Dubler active={mode==="dubler"}/>
-    <div hidden={mode!=="classic"}><ClassicRunner copy={copy}/></div>
+    {enabled.negative && <Negative active={mode==="negative"}/>}
+    {enabled.dubler && <Dubler active={mode==="dubler"}/>}
+    {enabled.classic && <div hidden={mode!=="classic"}><ClassicRunner copy={copy}/></div>}
   </section>;
 }
 

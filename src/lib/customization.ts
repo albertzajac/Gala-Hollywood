@@ -1,5 +1,6 @@
 export const defaultCopy = {
   moduleCta: "true", moduleCountdown: "true", moduleGame: "true",
+  moduleGameClassic: "true", moduleGameDubler: "true", moduleGameNegative: "true",
   moduleTerms: "true", moduleRules: "true", modulePrivacyPublic: "true",
   modulePrivacyForm: "true", modulePrivacyAcknowledgement: "true",
   moduleMinorConsentOnSite: "true",

@@ -39,7 +39,7 @@ const labels: Record<string, string> = {
   gameFlight: "Nazwa efektu lotu", gameShield: "Nazwa tarczy", gameMagnet: "Nazwa magnesu",
   gameSlow: "Nazwa spowolnienia", gameDouble: "Nazwa podwójnych punktów", gamePowerHelp: "Opis kolorowych monet",
 };
-const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], ["moduleGame", "Gra Ucieczka przed paparazzi"],
+const modules = [["moduleCta", "Duży przycisk zapisów"], ["moduleCountdown", "Odliczanie do gali"], 
   ["moduleTerms", "Regulamin i jego akceptacja"], ["moduleRules", "Zasady zapisów na stronie"], ["modulePrivacyPublic", "Informacja o prywatności w stopce i sekcji dokumentów"],
   ["modulePrivacyForm", "Treść informacji o prywatności w formularzu"],
   ["modulePrivacyAcknowledgement", "Pole potwierdzenia zapoznania się z informacją o danych"],
@@ -112,6 +112,17 @@ export function CustomEditor() {
     <div className="settings-form">
       <div hidden={tab !== "modules"}><section className="admin-edit-card settings-section"><h2>Moduły strony</h2>
         <p>Włącz lub wyłącz elementy strony i zapisz ustawienia. Informacja o prywatności i jej potwierdzenie w formularzu mają osobne przełączniki.</p>
+        <fieldset style={{border:"1px solid currentColor",borderRadius:12,padding:"12px 16px",margin:"16px 0",minWidth:0}}>
+          <legend>Gry na stronie</legend>
+          <label className="settings-check"><input type="checkbox" checked={config.site.moduleGame !== "false"}
+            onChange={e => setConfig({...config,site:{...config.site,moduleGame:String(e.target.checked)}})} /> Pokaż sekcję gier</label>
+          <div style={{paddingLeft:20,opacity:config.site.moduleGame==="false"?.6:1}}>
+            {([["moduleGameClassic","Ucieczka przed paparazzi"],["moduleGameDubler","Dubler"],["moduleGameNegative","Negatyw 3D"]] as const).map(([key,title]) =>
+              <label className="settings-check" key={key}><input type="checkbox" disabled={config.site.moduleGame==="false"} checked={config.site[key]!=="false"}
+                onChange={e => setConfig({...config,site:{...config.site,[key]:String(e.target.checked)}})} /> {title}</label>)}
+          </div>
+          <small>{config.site.moduleGame==="false"?"Sekcja jest ukryta. Wybór gier zostanie zachowany.":config.site.moduleGameClassic==="false" && config.site.moduleGameDubler==="false" && config.site.moduleGameNegative==="false"?"Nie wybrano żadnej gry. Sekcja będzie ukryta.":"Goście zobaczą najpierw pierwszą zaznaczoną grę."}</small>
+        </fieldset>
         {modules.map(([key, title]) => <label className="settings-check" key={key}><input type="checkbox" checked={config.site[key] !== "false"}
           onChange={e => setConfig({ ...config, site: { ...config.site, [key]: String(e.target.checked) } })} /> {title}</label>)}
       </section></div>
