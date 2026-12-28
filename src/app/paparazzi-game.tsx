@@ -1141,10 +1141,11 @@ const clamp=(v:number,lo:number,hi:number)=>min(hi,max(lo,v));
 const maskTime=1.35;
 const doubleCost=180;
 type CaptureEvent="star"|"mask"|"photo"|"open"|"clear";
-function beginTake(index:number,single=false) {
+type Skin="man"|"woman";
+function beginTake(index:number,single=false,skin:Skin="man") {
   const set=sets[index];
   const hall=halls[index];
-  return {index,set,hall,limit:single?1:3,actor:spot(76,300+hall.dy/2),clock:0,walk:0,focus:0,hits:0,safe:0,
+  return {index,set,hall,skin,limit:single?1:3,actor:spot(76,300+hall.dy/2),clock:0,walk:0,focus:0,hits:0,safe:0,
     found:set.stars.map(()=>false),count:0,charge:true,mask:0,ghost:spot(0,0),distracted:[] as Lens[],won:false,
     trail:[] as Spot[],fx:[] as (Spot & {age:number;type:CaptureEvent})[],flash:0,
     points:0,tricks:0};
@@ -1152,7 +1153,8 @@ function beginTake(index:number,single=false) {
 type Take=ReturnType<typeof beginTake>;
 // Sceny 1–5 zachowują oryginalny czas ekspozycji. W drugiej połowie maleje on wolniej.
 function exposureTime(w:Take) {
-  return w.index<5 ? .97-w.index*.1 : max(.40,.54-(w.index-5)*.035);
+  // Finał ma więcej nakładających się pól widzenia — dajemy odrobinę czasu na reakcję.
+  return w.index===9 ? .48 : w.index<5 ? .97-w.index*.1 : max(.40,.54-(w.index-5)*.035);
 }
 function cameraPose(w:Take,l:Lens) {
   const x=l.x+sin(w.clock*.88+l.phase)*l.rail, y=l.y;
@@ -1161,11 +1163,11 @@ function cameraPose(w:Take,l:Lens) {
   return {x,y,angle};
 }
 // Analytic ray intersections are shared by the beams, the focus meter and the cover.
-function beamLength(p:Spot,dx:number,dy:number,range:number,props:Prop[]) {
+function beamLength(p:Spot,dx:number,dy:number,range:number,props:Prop[],hall:Take["hall"]) {
   let nearest=range;
-  if(dx>0) nearest=min(nearest,(934-p.x)/dx);
+  if(dx>0) nearest=min(nearest,(934+hall.dx-p.x)/dx);
   if(dx<0) nearest=min(nearest,(26-p.x)/dx);
-  if(dy>0) nearest=min(nearest,(568-p.y)/dy);
+  if(dy>0) nearest=min(nearest,(568+hall.dy-p.y)/dy);
   if(dy<0) nearest=min(nearest,(32-p.y)/dy);
   for(const a of props) {
     const x=a.x-p.x, y=a.y-p.y, along=x*dx+y*dy, cross=x*dy-y*dx;
@@ -1179,7 +1181,7 @@ function sees(w:Take,l:Lens) {
   const p=cameraPose(w,l), d=distance(p,w.actor);
   if(d<1) return true;
   const dx=(w.actor.x-p.x)/d,dy=(w.actor.y-p.y)/d;
-  return dx*cos(p.angle)+dy*sin(p.angle)>=cos(l.half) && d<=beamLength(p,dx,dy,l.radius,w.set.props);
+  return dx*cos(p.angle)+dy*sin(p.angle)>=cos(l.half) && d<=beamLength(p,dx,dy,l.radius,w.set.props,w.hall);
 }
 function flare(w:Take,p:Spot,type:CaptureEvent) {
   w.fx.push({x:p.x,y:p.y,age:0,type});
@@ -1188,7 +1190,7 @@ function bodyDouble(w:Take) {
   if(!w.charge || w.mask>0 || w.hits>=w.limit || w.won) return false;
   const nearby=w.set.lenses.filter(l=>{
     const p=cameraPose(w,l), d=distance(p,w.actor);
-    return d<l.radius && (d<1 || d<=beamLength(p,(w.actor.x-p.x)/d,(w.actor.y-p.y)/d,l.radius,w.set.props)+1);
+    return d<l.radius && (d<1 || d<=beamLength(p,(w.actor.x-p.x)/d,(w.actor.y-p.y)/d,l.radius,w.set.props,w.hall)+1);
   });
   if(!nearby.length) return false;
   w.distracted=nearby;
@@ -1532,7 +1534,7 @@ function drawLens(c:Ctx,w:Take,l:Lens) {
   c.beginPath(); c.moveTo(p.x,p.y);
   for(let i=0;i<=rays;i++) {
     const a=angle-half+2*half*i/rays,dx=cos(a),dy=sin(a);
-    const r=fooled?dist:beamLength(p,dx,dy,dist,w.set.props);
+    const r=fooled?dist:beamLength(p,dx,dy,dist,w.set.props,w.hall);
     c.lineTo(p.x+dx*r,p.y+dy*r);
   }
   c.closePath();
@@ -1560,6 +1562,7 @@ function drawLens(c:Ctx,w:Take,l:Lens) {
 }
 function lead(c:Ctx,w:Take,p:Spot,ghost:boolean,tall:boolean,walking:boolean) {
   const cyan=ghost || w.safe>0;
+  const woman=w.skin==="woman";
   c.save(); c.translate(p.x,p.y);
   if(tall)c.rotate(-Math.PI/2);
   if(ghost) c.globalAlpha=.73;
@@ -1567,17 +1570,32 @@ function lead(c:Ctx,w:Take,p:Spot,ghost:boolean,tall:boolean,walking:boolean) {
   oval(c,0,6,25,11,"#07071891");
   glow(c,0,-6,51,cyan?"#47ffe985":"#fdf2d747");
   ring(c,spot(0,0),24,cyan?ice:"#fff1ca",2);
+  if(woman) {
+    oval(c,0,-32,19,24,"#291528");
+    oval(c,0,-22,17,14,"#291528");
+  }
   for(const s of [-1,1]) {
     line(c,ink,9,s*7,-7,s*8,7+s*step*6);
     line(c,ivory,3,s*8,9+s*step*6,s*12,9+s*step*6);
-    line(c,cyan?ice:ivory,9,s*12,-20,s*18,-8-s*step*6);
+    line(c,cyan?ice:woman?"#ffb170":ivory,9,s*12,-20,s*18,-8-s*step*6);
     oval(c,s*18,-6-s*step*6,4,4,cyan?ice:"#eb8b59");
   }
-  poly(c,cyan?ice:"#fff7df",-16,-24,0,-29,16,-24,12,-2,0,-5,-12,-2);
-  poly(c,ink,-10,-24,0,-6,10,-24);
-  poly(c,"#ed3048",-6,-22,5,-17,5,-23,-6,-17);
+  if(woman) {
+    poly(c,cyan?ice:"#9e254d",-13,-25,-7,-28,0,-23,7,-28,13,-25,9,-14,18,4,0,9,-18,4,-9,-14);
+    line(c,cyan?ivory:"#ffc96b",2,-9,-14,9,-14);
+    line(c,cyan?ivory:"#e77099",2,-11,-5,-15,3);
+    line(c,cyan?ivory:"#e77099",2,11,-5,15,3);
+  } else {
+    poly(c,cyan?ice:"#fff7df",-16,-24,0,-29,16,-24,12,-2,0,-5,-12,-2);
+    poly(c,ink,-10,-24,0,-6,10,-24);
+    poly(c,"#ed3048",-6,-22,5,-17,5,-23,-6,-17);
+  }
   oval(c,0,-34,14,15,cyan?"#8af9ff":"#ffb170");
-  shape(c,"M-14 -34Q-21 -48-4 -51L-10 -56Q1 -53 6 -54Q23 -51 13 -34L8 -42L-10 -40Z",ink);
+  if(woman) {
+    shape(c,"M-15 -28Q-23 -52-2 -56Q20 -57 18 -34L15 -22L11 -36Q3 -39-5 -45Q-9 -37-14 -35Z","#291528");
+    line(c,"#784541",2,-13,-45,-6,-49,3,-49);
+    for(const s of [-1,1]) oval(c,s*14,-27,2.4,3.8,cyan?ivory:"#ffcc78");
+  } else shape(c,"M-14 -34Q-21 -48-4 -51L-10 -56Q1 -53 6 -54Q23 -51 13 -34L8 -42L-10 -40Z",ink);
   line(c,ink,3,-14,-35,14,-35);
   for(const s of [-1,1]) {
     oval(c,6*s,-34,5.6,4.4,ink); oval(c,6*s-2,-35,1.3,1.3,ivory);
@@ -1691,7 +1709,7 @@ function drawTake(c:Ctx,w:Take,tall:boolean,t:number,moving:boolean) {
 
 // Klisza przechowuje wyłącznie sterowanie ostatniej próby, bez zapisu obrazu.
 type Cut={dir:Spot;dt:number;double?:boolean};
-type DubState=Screen|"replay"|"reset";
+type DubState=Screen|"replay";
 function slate(w:Take) {
   return {index:w.index,limit:w.limit,stars:w.count,charge:w.charge,mask:w.mask,focus:w.focus,hits:w.hits,
     points:w.points,clock:w.clock,safe:w.safe,tricks:w.tricks};
@@ -1739,11 +1757,21 @@ function steerFrame(keys:Set<string>,pointer:Spot|null,stick:Spot|null,w:Take,ta
   return d<4?vec:spot((target.x-w.actor.x)/min(d,14),(target.y-w.actor.y)/min(d,14));
 }
 type Finger={id:number;map:Spot|null;stick:Spot|null};
+const skinKey=awardsKey+".skin";
+function SkinPicker({skin,onChange}:{skin:Skin;onChange:(skin:Skin)=>void}) {
+  return <div className="db-skins" role="group" aria-label="Wybór postaci">
+    <span>Postać</span>
+    <button type="button" aria-pressed={skin==="man"} onClick={()=>onChange("man")}>Chłopak</button>
+    <button type="button" aria-pressed={skin==="woman"} onClick={()=>onChange("woman")}>Dziewczyna</button>
+  </div>;
+}
 function Dubler({active}:{active:boolean}) {
   const [phase,setPhase]=useState<DubState>("poster");
   const [scores,setScores]=useState<number[]>(()=>sets.map(()=>0));
   const [stats,setStats]=useState(()=>slate(beginTake(0)));
   const [sound,setSound]=useState(false);
+  const [skin,setSkin]=useState<Skin>("man");
+  const [sceneRevision,setSceneRevision]=useState(0);
   const [gold,setGold]=useState(false);
   const [stickPos,setStickPos]=useState(()=>spot(0,0));
   const canvas=useRef<HTMLCanvasElement>(null), area=useRef<HTMLDivElement>(null);
@@ -1773,10 +1801,15 @@ function Dubler({active}:{active:boolean}) {
   }
   function newScene(index:number,oneShot=false) {
     if(index<0 || index>=sets.length || index>cleared)return;
-    const w=beginTake(index,oneShot); take.current=w;
+    const w=beginTake(index,oneShot,skin); take.current=w;
+    setSceneRevision(n=>n+1);
     setStats(slate(w)); film.current=[];
     playCue(soundCtx.current,[220,329.63,440,554.37],.14);
     nextScreen("live");
+  }
+  function chooseSkin(value:Skin) {
+    setSkin(value);
+    try { localStorage.setItem(skinKey,value); } catch { /* Pamięć sesji wystarczy. */ }
   }
   function callDouble() {
     const w=take.current;
@@ -1787,7 +1820,7 @@ function Dubler({active}:{active:boolean}) {
   }
   function replayLast() {
     if(!take.current || !film.current.length) return;
-    setStats(slate(beginTake(take.current.index,single)));nextScreen("replay");
+    setStats(slate(beginTake(take.current.index,single,take.current.skin)));nextScreen("replay");
   }
   function toggleAudio() {
     try {
@@ -1813,8 +1846,7 @@ function Dubler({active}:{active:boolean}) {
     if(e.repeat) return;
     if(code===" " && playing) {e.preventDefault();callDouble();}
     else if(code==="p" || code==="Escape") {
-      if(phase==="reset" && code==="Escape") { e.preventDefault();nextScreen("live"); }
-      else if(playing || phase==="pause") { e.preventDefault();nextScreen(playing?"pause":"live"); }
+      if(playing || phase==="pause") { e.preventDefault();nextScreen(playing?"pause":"live"); }
       else if(replay) endReplay();
     } else if(code==="Enter") {
       if(menu) newScene(progress);
@@ -1851,6 +1883,7 @@ function Dubler({active}:{active:boolean}) {
   useEffect(()=>{
     const id=requestAnimationFrame(()=>{
       setScores(loadAwards());setCleared(readCampaign());
+      try {setSkin(localStorage.getItem(skinKey)==="woman"?"woman":"man");} catch { /* Pamięć wyłączona. */ }
       try {setGold(localStorage.getItem(awardsKey+".gold."+sets.length)==="1");} catch { /* Pamięć wyłączona. */ }
     });
     return ()=>{ cancelAnimationFrame(id); void soundCtx.current?.close(); };
@@ -1859,7 +1892,7 @@ function Dubler({active}:{active:boolean}) {
     const screen=canvas.current,ctx=screen?.getContext("2d",{alpha:false});
     if(!screen || !ctx) return;
     const finishedTake=take.current;
-    const w=replay?beginTake(finishedTake?.index??0,finishedTake?.limit===1):finishedTake;
+    const w=replay?beginTake(finishedTake?.index??0,finishedTake?.limit===1,finishedTake?.skin):finishedTake;
     let frame=0,last=0,painted=0,hud=0,tall=false,visible=false,advance=0,cut=0,done=false;
     const low=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pauseOnLeave=()=>{
@@ -1891,7 +1924,7 @@ function Dubler({active}:{active:boolean}) {
     size.observe(screen);
     if(!w || (!playing&&!replay))return ()=>size.disconnect();
     const tick=(time:number)=>{
-      if(!visible || done) return;
+      if(!visible || done || (!replay && take.current!==w)) return;
       const dt=last?min(.095,max(0,(time-last)/1000)):0;
       last=time;
       const before=w.clock, stars=w.count, hits=w.hits;
@@ -1962,7 +1995,7 @@ function Dubler({active}:{active:boolean}) {
       window.removeEventListener("blur",pauseOnLeave); window.removeEventListener("gh-rules",pauseOnLeave);
       document.removeEventListener("visibilitychange",visibility);
     };
-  },[active,phase,menu,playing,replay,cleared]);
+  },[active,phase,menu,playing,replay,cleared,sceneRevision]);
 
   const lastStage=stats.index===sets.length-1;
   const paused=phase==="pause",won=phase==="wrap",lost=phase==="caught";
@@ -1980,7 +2013,7 @@ function Dubler({active}:{active:boolean}) {
           <span>{stats.hits}/{stats.limit}</span>
         </div>
         <button type="button" className="db-tool" onClick={toggleAudio} title="Dźwięk" aria-label="Dźwięk" aria-pressed={sound}><Icon name={sound?"sound":"mute"}/></button>
-        {playing && <button className="db-tool db-reset" type="button" onClick={()=>nextScreen("reset")} title="Resetuj poziom" aria-label="Resetuj poziom"><Icon name="reset"/><span>Resetuj poziom</span></button>}
+        {playing && <button className="db-tool db-reset" type="button" onClick={()=>newScene(single?0:stats.index,single)} title="Resetuj poziom" aria-label="Resetuj poziom"><Icon name="reset"/><span>Resetuj poziom</span></button>}
         {playing && <button className="db-tool" type="button" onClick={()=>nextScreen("pause")} aria-label="Pauza"><Icon name="pause"/></button>}
       </header>}
       <div className="db-view">
@@ -1992,6 +2025,7 @@ function Dubler({active}:{active:boolean}) {
           <h2>{menu?"DUBLER":"BŁYSK"}</h2>
           {menu ? <>
             <p>Zbierz gwiazdy i dotrzyj do VIP. Gdy stoisz, czas staje. Na każdą scenę masz jednego dublera.</p>
+            <SkinPicker skin={skin} onChange={chooseSkin}/>
             <div className="db-actions">
               <button type="button" className="db-action" onClick={()=>newScene(progress)}><Icon name="play"/>{complete?"Zagraj od nowa":progress?"Graj dalej":"Zagraj"}</button>
               {complete && <button type="button" className="db-text" onClick={()=>nextScreen("cover")}>Okładka</button>}
@@ -2010,16 +2044,6 @@ function Dubler({active}:{active:boolean}) {
             <button type="button" className="db-text db-challenge" onClick={()=>newScene(0,true)}>Wyzwanie „Jedno ujęcie”</button>
           </>}
         </div>}
-        {phase==="reset" && <div className="db-wrap" role="dialog" aria-label="Potwierdzenie resetu poziomu">
-          <div>
-            <h3>Resetuj poziom?</h3>
-            <p>{single?"W wyzwaniu „Jedno ujęcie” powrócisz do pierwszej sceny.":"Czy na pewno chcesz rozpocząć tę scenę od nowa?"} Rekordy pozostaną zapisane.</p>
-          </div>
-          <div className="db-actions db-reset-actions">
-            <button type="button" className="db-text" autoFocus onClick={()=>nextScreen("live")}>Anuluj</button>
-            <button type="button" className="db-action" onClick={()=>newScene(single?0:stats.index,single)}>Resetuj</button>
-          </div>
-        </div>}
         {(paused||won||lost) && <div className="db-wrap">
           <div role="status">
             <div className="db-stamp">{set.title} · {padNum(stats.index+1)} / {padNum(sets.length)}</div>
@@ -2028,6 +2052,7 @@ function Dubler({active}:{active:boolean}) {
               lost?<p>{single?"Wyzwanie zaczynasz od pierwszej sceny. Twoje rekordy są bezpieczne.":"Gdy pojawi się celownik, zatrzymaj czas i użyj dublera albo schowaj się za przeszkodą."}</p>:
               <p><b>{stats.points} pkt</b> · {stats.clock.toFixed(1).replace(".",",")} s · Zdjęcia {stats.hits}/{stats.limit}</p>}
           </div>
+          {!paused && (!won || !lastStage) && <SkinPicker skin={skin} onChange={chooseSkin}/>}
           <button type="button" className="db-action" onClick={()=>{
             if(paused)nextScreen("live");
             else if(lost)newScene(single?0:stats.index,single);
@@ -2147,7 +2172,11 @@ const cinemaCss=`
 .db-place b { color:var(--db-ivory);font:500 19px/1.13 Georgia,serif }
 .db-bar .db-tool { width:40px;height:40px;border-radius:50%;background:#27202e; border:1px solid #ffe6aa38 }
 .db-bar .db-reset { width:auto; padding:0 12px; border-radius:7px; display:flex; align-items:center; gap:6px; flex-shrink:0; font:bold 12px Arial; white-space:nowrap }
-.db-reset-actions .db-text { min-width:76px }
+.db-skins { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; color:#ecd9bf }
+.db-skins span { font:bold 12px Arial; margin-right:4px }
+.db-skins button { pointer-events:auto; min-height:36px; border:1px solid #ffe6aa53; border-radius:6px; padding:7px 11px; background:#271d2d; color:#f0d7c8; font:bold 13px Arial }
+.db-skins button[aria-pressed=true] { border-color:var(--db-gold); background:#ffe0a6; color:#21121e; box-shadow:0 0 0 1px var(--db-gold) }
+.db-poster .db-skins { margin:0 0 12px }
 .db-counter,.db-shots { display:flex;gap:6px;align-items:center;color:var(--db-gold);font-size:16px;font-weight:bold }
 .db-shots {color:#ff8f94;margin-right:6px}
 .db-controls { min-height:72px;justify-content:space-between;border-top:1px solid var(--db-border) }
