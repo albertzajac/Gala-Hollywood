@@ -117,11 +117,11 @@ export function CustomEditor() {
           <label className="settings-check"><input type="checkbox" checked={config.site.moduleGame !== "false"}
             onChange={e => setConfig({...config,site:{...config.site,moduleGame:String(e.target.checked)}})} /> Pokaż sekcję gier</label>
           <div style={{paddingLeft:20,opacity:config.site.moduleGame==="false"?.6:1}}>
-            {([["moduleGameClassic","Ucieczka przed paparazzi"],["moduleGameDubler","Dubler"],["moduleGameNegative","Negatyw 3D"]] as const).map(([key,title]) =>
+            {([["moduleGameClassic","Ucieczka przed paparazzi"],["moduleGameDubler","Dubler"]] as const).map(([key,title]) =>
               <label className="settings-check" key={key}><input type="checkbox" disabled={config.site.moduleGame==="false"} checked={config.site[key]!=="false"}
                 onChange={e => setConfig({...config,site:{...config.site,[key]:String(e.target.checked)}})} /> {title}</label>)}
           </div>
-          <small>{config.site.moduleGame==="false"?"Sekcja jest ukryta. Wybór gier zostanie zachowany.":config.site.moduleGameClassic==="false" && config.site.moduleGameDubler==="false" && config.site.moduleGameNegative==="false"?"Nie wybrano żadnej gry. Sekcja będzie ukryta.":"Goście zobaczą najpierw pierwszą zaznaczoną grę."}</small>
+          <small>{config.site.moduleGame==="false"?"Sekcja jest ukryta. Wybór gier zostanie zachowany.":config.site.moduleGameClassic==="false" && config.site.moduleGameDubler==="false"?"Nie wybrano żadnej gry. Sekcja będzie ukryta.":"Goście zobaczą najpierw pierwszą zaznaczoną grę."}</small>
         </fieldset>
         {modules.map(([key, title]) => <label className="settings-check" key={key}><input type="checkbox" checked={config.site[key] !== "false"}
           onChange={e => setConfig({ ...config, site: { ...config.site, [key]: String(e.target.checked) } })} /> {title}</label>)}
