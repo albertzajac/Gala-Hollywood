@@ -1007,7 +1007,7 @@ function ClassicRunner({copy}: {copy: typeof defaultCopy}) {
 }
 
 
-// DUBLER — zegar planu biegnie wyłącznie w ruchu. Współrzędne sceny 960 × 600.
+// DUBLER — zegar planu biegnie wyłącznie w ruchu. Kadr ma 960 × 600 jednostek.
 type Spot = { x:number; y:number };
 type Screen = "poster" | "live" | "pause" | "caught" | "wrap" | "cover";
 type Prop = Spot & { r:number; kind:"palm"|"pool"|"table"|"column" };
@@ -1062,19 +1062,19 @@ const sets:SetPlan[]=[
       lens(886,393,187,57,1.1,324,20,0,.3)]
   },{
     title:"Peron północy",floor:"#132638",carpet:"#085663",neon:"#60fff5",
-    tip:"Dwie pary aparatów jeżdżą po szynach. Przechodź za nimi, kiedy mijają kolumny.",
-    stars:[spot(138,140),spot(154,456),spot(382,298),spot(571,135),spot(598,466),spot(814,184)],
+    tip:"Między parami kolumn jest skrót. Sprawdź, który aparat patrzy na drugą stronę przejścia.",
+    stars:[spot(138,140),spot(154,456),spot(382,298),spot(554,131),spot(598,466),spot(814,184)],
     props:[prop(246,199,43,"column"),prop(246,396,43,"column"),prop(460,145,35,"table"),
-      prop(480,428,47,"pool"),prop(669,268,53,"column"),prop(773,402,36)],
+      prop(480,428,47,"pool"),prop(669,268,53,"column"),prop(773,402,36),prop(460,240,34,"column"),prop(588,344,32,"column"),prop(686,414,32,"table")],
     lenses:[lens(274,63,90,52,1.56,409,24,124,.2),lens(295,535,-90,51,1.48,421,24,128,2.8),
       lens(672,62,90,63,1.38,408,25,136,2.4),lens(702,534,-90,61,1.64,408,24,135,5.3),
       lens(57,205,20,45,1.36,347,22),lens(904,401,195,54,1.53,395,24,0,1.8)]
   },{
     title:"Dwa bieguny",floor:"#302039",carpet:"#762756",neon:"#f1a3ff",
-    tip:"Aparaty na fontannach obracają się w przeciwnych kierunkach. Przejdź środkiem za ich plecami.",
-    stars:[spot(137,467),spot(276,123),spot(471,331),spot(485,479),spot(685,124),spot(819,460)],
+    tip:"Dwie fontanny, dwa kierunki obrotu. Zanim wejdziesz między nie, zaplanuj, którędy wyjdziesz.",
+    stars:[spot(137,467),spot(276,123),spot(480,282),spot(480,496),spot(685,124),spot(819,460)],
     props:[prop(164,246,36,"table"),prop(314,318,64,"pool"),prop(646,318,64,"pool"),
-      prop(480,194,44,"column"),prop(797,238,36,"table"),prop(323,478,30),prop(638,478,30)],
+      prop(480,194,44,"column"),prop(797,238,36,"table"),prop(323,478,30),prop(638,478,30),prop(480,385,43,"column"),prop(314,208,34,"column"),prop(646,208,34,"column")],
     lenses:[lens(314,318,0,180,1.44,368,24,0,.7),lens(646,318,0,180,-1.62,365,25,0,2.5),
       lens(60,106,38,53,1.52,415,24,0,4.2),lens(898,117,146,52,1.68,410,24,0,2.4),
       lens(472,60,90,58,1.67,442,22,93,.7),lens(244,534,-77,65,1.39,390,24,96,1.5),
@@ -1082,22 +1082,22 @@ const sets:SetPlan[]=[
   },{
     title:"Próba świateł",floor:"#302022",carpet:"#983525",neon:"#ffab69",
     tip:"Gdy celują w ciebie dwa aparaty naraz, zdjęcie powstaje szybciej. Kryj się za kulisami.",
-    stars:[spot(114,136),spot(248,452),spot(355,175),spot(485,393),spot(621,136),spot(731,456),spot(844,202)],
+    stars:[spot(114,136),spot(248,452),spot(355,175),spot(480,404),spot(621,136),spot(731,456),spot(844,202)],
     props:[prop(213,215,42,"column"),prop(213,327,43,"column"),prop(348,457,36,"table"),
       prop(482,259,59,"pool"),prop(479,111,30),prop(622,409,44,"column"),
-      prop(747,237,42,"column"),prop(746,347,40,"column")],
+      prop(747,237,42,"column"),prop(746,347,40,"column"),prop(350,301,37,"column"),prop(611,286,38,"column"),prop(480,501,32,"table")],
     lenses:[lens(187,62,81,62,1.93,446,26,95,3.05),lens(737,64,100,65,1.6,448,27,105,4.5),
       lens(393,535,-88,59,1.82,426,26,103,.6),lens(702,532,-104,60,1.71,395,25,115,3.4),
       lens(58,403,-12,58,1.76,429,22,0,1.7),lens(902,415,207,54,1.9,399,26,0,3.1),
       lens(482,259,0,180,1.63,451,24,0,1),lens(480,61,94,63,2.05,364,25,0,2.2)]
   },{
     title:"Czarny diament",floor:"#12272f",carpet:"#25506d",neon:"#9db6ff",
-    tip:"Na obrzeżach jeżdżą cztery aparaty. Zostaw sobie drogę odwrotu przy środkowej gwieździe.",
+    tip:"Dwie galerie łączą wąskie przejścia. Wybierz, z której strony ominiesz środkową kolumnę.",
     stars:[spot(126,127),spot(154,456),spot(327,295),spot(483,110),spot(480,475),
       spot(626,301),spot(826,130),spot(820,465)],
     props:[prop(221,285,45,"column"),prop(323,172,46,"pool"),prop(323,420,46,"pool"),
       prop(480,298,63,"column"),prop(637,173,46,"pool"),prop(637,420,46,"pool"),prop(743,299,45,"column"),
-      prop(207,123,26,"table"),prop(753,480,26,"table")],
+      prop(207,123,26,"table"),prop(753,480,26,"table"),prop(210,431,32,"column"),prop(749,165,32,"column"),prop(480,194,30,"column"),prop(480,402,30,"column"),prop(146,291,28),prop(818,301,28)],
     lenses:[lens(323,172,0,180,1.78,398,23,0,3.2),lens(637,420,0,180,-1.69,414,23,0,2.1),
       lens(266,60,81,58,1.72,455,28,125,3.15),lens(691,60,96,69,1.86,464,27,113,3.9),
       lens(257,538,-94,60,2.13,400,27,141,2.5),lens(685,538,-88,61,2.09,420,27,143,5.7),
@@ -1105,12 +1105,12 @@ const sets:SetPlan[]=[
       lens(480,298,0,180,2.06,464,21,0,.24)]
   },{
     title:"Ostatni kadr",floor:"#210f22",carpet:"#811634",neon:"#ff657c",
-    tip:"Ekstremalna scena. Trzy wirujące aparaty, siedem ruchomych pól i tylko jeden dubler.",
+    tip:"Trzy obrotowe aparaty. Za środkową fontanną wybierz trasę, z której zbierzesz ostatnią gwiazdę po drodze do VIP.",
     stars:[spot(139,143),spot(130,456),spot(308,251),spot(352,471),spot(480,126),
       spot(578,451),spot(668,254),spot(821,137),spot(822,466)],
     props:[prop(207,311,42,"column"),prop(311,143,41,"pool"),prop(331,367,43,"column"),
       prop(481,302,66,"pool"),prop(632,365,43,"column"),prop(656,144,41,"pool"),
-      prop(754,310,40,"column"),prop(466,492,29,"table"),prop(219,478,27),prop(721,484,28)],
+      prop(754,310,40,"column"),prop(466,492,29,"table"),prop(219,478,27),prop(721,484,28),prop(210,196,34,"column"),prop(753,197,34,"column"),prop(390,217,30,"column"),prop(570,217,30,"column"),prop(396,419,29,"table"),prop(554,384,29,"table"),prop(132,364,29),prop(825,361,29)],
     lenses:[lens(311,143,0,180,1.94,401,25,0,3.2),lens(656,144,0,180,-2.14,409,25,0,1.3),
       lens(481,302,0,180,1.67,480,24,0,2.5),
       lens(201,60,82,70,2.06,449,27,107,3.55),lens(753,60,96,66,2.19,456,27,114,4.4),
@@ -1120,6 +1120,21 @@ const sets:SetPlan[]=[
   }
 ];
 const VIP=spot(891,300);
+const halls=sets.map((plan,index)=>{
+  const dx=index===9?480:index===8?288:0,dy=dx*5/8;
+  if(dx) {
+    // Rozsuwamy punkty planu. Promienie obiektów i prędkość gracza pozostają stałe.
+    for(const p of [...plan.stars,...plan.props,...plan.lenses]){
+      p.x+=dx* Math.max(0,Math.min(1,(p.x-90)/780));
+      p.y+=dy* Math.max(0,Math.min(1,(p.y-84)/432));
+    }
+    for(const l of plan.lenses) {
+      l.rail*=1+dx/960;
+      l.radius+=index===9?48:26; l.half*=.87;
+    }
+  }
+  return {dx,dy,exit:spot(VIP.x+dx,VIP.y+dy/2)};
+});
 const distance=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v:number,lo:number,hi:number)=>min(hi,max(lo,v));
 const maskTime=1.35;
@@ -1127,7 +1142,8 @@ const doubleCost=180;
 type CaptureEvent="star"|"mask"|"photo"|"open"|"clear";
 function beginTake(index:number,single=false) {
   const set=sets[index];
-  return {index,set,limit:single?1:3,actor:spot(76,300),clock:0,walk:0,focus:0,hits:0,safe:0,
+  const hall=halls[index];
+  return {index,set,hall,limit:single?1:3,actor:spot(76,300+hall.dy/2),clock:0,walk:0,focus:0,hits:0,safe:0,
     found:set.stars.map(()=>false),count:0,charge:true,mask:0,ghost:spot(0,0),distracted:[] as Lens[],won:false,
     trail:[] as Spot[],fx:[] as (Spot & {age:number;type:CaptureEvent})[],flash:0,
     points:0,tricks:0};
@@ -1185,7 +1201,7 @@ function takeStep(w:Take,dir:Spot,dt:number) {
   const dx=dir.x/magnitude,dy=dir.y/magnitude;
   const stride=dt*153*min(1,magnitude);
   const a=w.actor;
-  const next=spot(clamp(a.x+dx*stride,49,911),clamp(a.y+dy*stride,60,540));
+  const next=spot(clamp(a.x+dx*stride,49,911+w.hall.dx),clamp(a.y+dy*stride,60,540+w.hall.dy));
   for (const p of w.set.props) {
     const d=distance(next,p), r=p.r+15;
     if(d<r && d>0) {
@@ -1193,7 +1209,7 @@ function takeStep(w:Take,dir:Spot,dt:number) {
       next.y=p.y+(next.y-p.y)*r/d;
     }
   }
-  next.x=clamp(next.x,49,911); next.y=clamp(next.y,60,540);
+  next.x=clamp(next.x,49,911+w.hall.dx); next.y=clamp(next.y,60,540+w.hall.dy);
   const travel=distance(next,a);
   if(travel<.001) return;
   w.clock+=dt; w.walk+=travel; w.actor=next;
@@ -1218,10 +1234,10 @@ function takeStep(w:Take,dir:Spot,dt:number) {
     if(!w.found[i] && distance(next,s)<39) {
       w.found[i]=true; w.count++; w.points+=250;
       flare(w,s,"star");
-      if(w.count===w.found.length) flare(w,VIP,"open");
+      if(w.count===w.found.length) flare(w,w.hall.exit,"open");
     }
   });
-  if(w.count===w.found.length && distance(next,VIP)<43) {
+  if(w.count===w.found.length && distance(next,w.hall.exit)<43) {
     w.won=true;
     const paceBonus=clamp(Math.round(650-20*w.clock),0,650);
     const stealthBonus=max(0,700-350*w.hits);
@@ -1237,6 +1253,13 @@ function stepFilm(w:Take,dir:Spot,dt:number) {
   }
 }
 const awardsKey="gala-hollywood.dubler.1";
+const campaignKey=awardsKey+".campaign.10.v2";
+function readCampaign() {
+  try {
+    const n=Number(localStorage.getItem(campaignKey));
+    return Number.isInteger(n) && n>=0 && n<=sets.length?n:0;
+  } catch { return 0; }
+}
 function loadAwards():number[] {
   try {
     const raw=JSON.parse(localStorage.getItem(awardsKey)||"[]");
@@ -1380,7 +1403,13 @@ function makeCover(scores:number[],gold=false) {
 // Scenografia. Kosztowne, nieruchome odbicia i dekoracje rysujemy raz na scenę.
 const hallCache=new WeakMap<HTMLCanvasElement,{index:number;tall:boolean;paper:HTMLCanvasElement}>();
 
+function cameraOffset(w:Take) {
+  return spot(clamp(w.actor.x-480,0,w.hall.dx),clamp(w.actor.y-300,0,w.hall.dy));
+}
 function stageFloor(c:Ctx,w:Take,tall:boolean) {
+  const scale=1+w.hall.dx/960;
+  c.save();
+  c.scale(scale,scale);
   const {floor,carpet,neon}=w.set;
   const edge="#e6ab61";
   box(c,0,0,960,600,"#090d19");
@@ -1423,6 +1452,7 @@ function stageFloor(c:Ctx,w:Take,tall:boolean) {
   }
   for(const r of [90,95,148,174,179]) ring(c,center,r,brass+"55",r===174?2:.85);
   star(c,480,300,93,brass+"30");
+  c.scale(1/scale,1/scale);
   for(const l of w.set.lenses) if(l.rail) {
     line(c,"#080614",8,l.x-l.rail,l.y,l.x+l.rail,l.y);
     line(c,"#df806dbd",1.7,l.x-l.rail,l.y,l.x+l.rail,l.y);
@@ -1490,6 +1520,7 @@ function stageFloor(c:Ctx,w:Take,tall:boolean) {
     box(c,x-12,y-27,24,54,"#563145",3);
     box(c,x-5,y-21,10,42,neon,2); glow(c,x,y,45,neon+"55");
   }
+  c.restore();
 }
 function drawLens(c:Ctx,w:Take,l:Lens) {
   const p=cameraPose(w,l),active=sees(w,l),fooled=w.mask>0 && w.distracted.includes(l);
@@ -1563,19 +1594,26 @@ function drawTake(c:Ctx,w:Take,tall:boolean,t:number,moving:boolean) {
   const {width,height}=c.canvas;
   const k=width/(tall?600:960);
   c.setTransform(1,0,0,1,0,0);
+  const offset=cameraOffset(w);
+  const factor=1+w.hall.dx/960;
+  const fullW=Math.ceil(width*factor),fullH=Math.ceil(height*factor);
   let layer=hallCache.get(c.canvas);
-  if(!layer || layer.index!==w.index || layer.tall!==tall || layer.paper.width!==width || layer.paper.height!==height) {
-    const paper=document.createElement("canvas"); paper.width=width; paper.height=height;
+  if(!layer || layer.index!==w.index || layer.tall!==tall || layer.paper.width!==fullW || layer.paper.height!==fullH) {
+    const paper=document.createElement("canvas"); paper.width=fullW; paper.height=fullH;
     const b=paper.getContext("2d")!;
     b.setTransform(k,0,0,height/(tall?960:600),0,0);
-    if(tall){ b.translate(600,0); b.rotate(Math.PI/2); }
+    if(tall){ b.translate(600+w.hall.dy,0); b.rotate(Math.PI/2); }
     stageFloor(b,w,tall);
     layer={index:w.index,tall,paper}; hallCache.set(c.canvas,layer);
   }
-  c.drawImage(layer.paper,0,0);
+  const sx=(tall?w.hall.dy-offset.y:offset.x)*k;
+  const sy=(tall?offset.x:offset.y)*height/(tall?960:600);
+  c.drawImage(layer.paper,sx,sy,width,height,0,0,width,height);
   c.save();
   c.scale(k,height/(tall?960:600));
   if(tall){ c.translate(600,0); c.rotate(Math.PI/2); }
+  c.translate(-offset.x,-offset.y);
+  c.save();c.translate(w.hall.dx,w.hall.dy/2);
   const open=w.count===w.found.length, exitColor=open?ice:"#e4b58a";
   box(c,853,248,105,104,"#130f1f",6);
   for(const side of [-1,1]) {
@@ -1589,6 +1627,7 @@ function drawTake(c:Ctx,w:Take,tall:boolean,t:number,moving:boolean) {
   if(!open) {
     box(c,-8,-22,16,11,exitColor,2); ring(c,spot(0,-22),5,exitColor,3,.5,Math.PI);
   } else shine(c,0,-23,10,ice);
+  c.restore();
   c.restore();
   for(const l of w.set.lenses) drawLens(c,w,l);
   w.set.stars.forEach((s,i)=>{
@@ -1625,6 +1664,27 @@ function drawTake(c:Ctx,w:Take,tall:boolean,t:number,moving:boolean) {
     c.restore();
   }
   c.restore();
+  if(w.hall.dx) {
+    // Oznaczenia poza kadrem dotyczą tylko celów, bez podpowiedzi trasy.
+    c.save(); c.scale(k,height/(tall?960:600));
+    const sw=tall?600:960,sh=tall?960:600;
+    function edgeMark(p:Spot,exit:boolean) {
+      const px=p.x-offset.x,py=p.y-offset.y;
+      const x=tall?600-py:px,y=tall?px:py;
+      if(x>=0 && x<=sw && y>=0 && y<=sh)return;
+      const dx=x-sw/2,dy=y-sh/2;
+      const ratio=min((sw/2-24)/abs(dx),(sh/2-24)/abs(dy));
+      c.save();c.translate(sw/2+dx*ratio,sh/2+dy*ratio);
+      oval(c,0,0,18,18,"#110d20ed");
+      if(exit)textAt(c,"VIP",0,5,"bold 14px Arial",ice);
+      else star(c,0,0,12,brass);
+      c.rotate(Math.atan2(dy,dx));poly(c,exit?ice:brass,16,-5,23,0,16,5);
+      c.restore();
+    }
+    if(open)edgeMark(w.hall.exit,true);
+    else w.set.stars.forEach((s,i)=>{if(!w.found[i])edgeMark(s,false);});
+    c.restore();
+  }
   if(w.flash>0) box(c,0,0,width,height,"rgba(255,235,200,"+(w.flash*.32)+")");
 }
 
@@ -1689,8 +1749,9 @@ function Dubler({active}:{active:boolean}) {
   const soundCtx=useRef<AudioContext|null>(null);
   const take=useRef<Take|null>(null),film=useRef<Cut[]>([]);
   const buttons=useRef(new Set<string>()), finger=useRef<Finger|null>(null);
-  const firstLocked=scores.findIndex(n=>!n), complete=firstLocked<0;
-  const progress=complete?0:firstLocked;
+  const [cleared,setCleared]=useState(0);
+  const complete=cleared===sets.length;
+  const progress=complete?0:cleared;
   const playing=phase==="live", replay=phase==="replay", menu=phase==="poster";
   const set=sets[stats.index];
   const single=stats.limit===1;
@@ -1710,6 +1771,7 @@ function Dubler({active}:{active:boolean}) {
     }
   }
   function newScene(index:number,oneShot=false) {
+    if(index<0 || index>=sets.length || index>cleared)return;
     const w=beginTake(index,oneShot); take.current=w;
     setStats(slate(w)); film.current=[];
     playCue(soundCtx.current,[220,329.63,440,554.37],.14);
@@ -1772,7 +1834,12 @@ function Dubler({active}:{active:boolean}) {
       const px=2*x-1,py=2*y-1,d=Math.hypot(px,py);
       const stick=d<.13?spot(0,0):spot(px/max(.65,d),py/max(.65,d));
       finger.current={id:e.pointerId,map:null,stick};setStickPos(stick);
-    } else finger.current={id:e.pointerId,stick:null,map:spot(x*(tall?600:960),y*(tall?960:600))};
+    } else if(take.current) {
+      // Zapamiętujemy wskazany punkt sali, aby nie uciekał wraz z kamerą.
+      const offset=cameraOffset(take.current);
+      const map=tall?spot(x*600-offset.y,y*960+offset.x):spot(x*960+offset.x,y*600+offset.y);
+      finger.current={id:e.pointerId,stick:null,map};
+    }
   }
   function release(e:PointerEvent<HTMLElement>) {
     if(finger.current?.id!==e.pointerId)return;
@@ -1781,7 +1848,7 @@ function Dubler({active}:{active:boolean}) {
 
   useEffect(()=>{
     const id=requestAnimationFrame(()=>{
-      setScores(loadAwards());
+      setScores(loadAwards());setCleared(readCampaign());
       try {setGold(localStorage.getItem(awardsKey+".gold."+sets.length)==="1");} catch { /* Pamięć wyłączona. */ }
     });
     return ()=>{ cancelAnimationFrame(id); void soundCtx.current?.close(); };
@@ -1861,6 +1928,11 @@ function Dubler({active}:{active:boolean}) {
               setGold(true);
               try { localStorage.setItem(awardsKey+".gold."+sets.length,"1"); } catch { /* Pozostaje w sesji. */ }
             }
+            if(w.index===cleared) {
+              const next=w.index+1;
+              setCleared(next);
+              try {localStorage.setItem(campaignKey,String(max(next,readCampaign())));} catch { /* Postęp pozostaje w sesji. */ }
+            }
             const saved=loadAwards();
             setScores(old=>{
               const next=old.map((n,i)=>max(n,saved[i],i===w.index?w.points:0));
@@ -1888,7 +1960,7 @@ function Dubler({active}:{active:boolean}) {
       window.removeEventListener("blur",pauseOnLeave); window.removeEventListener("gh-rules",pauseOnLeave);
       document.removeEventListener("visibilitychange",visibility);
     };
-  },[active,phase,menu,playing,replay]);
+  },[active,phase,menu,playing,replay,cleared]);
 
   const lastStage=stats.index===sets.length-1;
   const paused=phase==="pause",won=phase==="wrap",lost=phase==="caught";
@@ -1924,7 +1996,7 @@ function Dubler({active}:{active:boolean}) {
             <div className="db-reel" role="group" aria-label="Wybór sceny">
               {sets.map((loc,i)=><button type="button" key={loc.title} aria-label={"Scena "+(i+1)+" "+loc.title+(i===9?", ekstremalna":i>=5?", trudna":"")} title={loc.title}
                 aria-current={!complete && i===progress?"step":undefined}
-                disabled={!complete && i>progress} data-done={scores[i]>0} onClick={()=>newScene(i)}>{padNum(i+1)}</button>)}
+                disabled={!complete && i>progress} data-done={i<cleared} onClick={()=>newScene(i)}>{padNum(i+1)}</button>)}
             </div>
           </>:<>
             <p>{gold?"Złota okładka jest Twoja!":"Jesteś na okładce!"} Suma rekordów wynosi <b>{best} pkt</b>. {!gold && "Przejdź wszystkie sceny bez zdjęcia, żeby zdobyć złote wydanie."}</p>
