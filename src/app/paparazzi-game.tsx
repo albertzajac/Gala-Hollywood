@@ -766,6 +766,7 @@ const icons = {
   sound: "M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12",
   mute: "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5",
   pause: "M8 5v14M16 5v14",
+  reset: "M3 5v6h6M3.5 11a9 9 0 1 1 2.2 7.5",
   cup: "M6 4h12v5a6 6 0 0 1-12 0z M6 6H2q0 6 5 6m11-6h4q0 6-5 6 M12 15v5m-4 0h8",
   play: "M6 4l13 8-13 8z", coin: "M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z",
   left: "M20 12H4m7-7-7 7 7 7", right: "M4 12h16m-7-7 7 7-7 7", jump: "M12 20V4m-7 7 7-7 7 7",
@@ -1690,7 +1691,7 @@ function drawTake(c:Ctx,w:Take,tall:boolean,t:number,moving:boolean) {
 
 // Klisza przechowuje wyłącznie sterowanie ostatniej próby, bez zapisu obrazu.
 type Cut={dir:Spot;dt:number;double?:boolean};
-type DubState=Screen|"replay";
+type DubState=Screen|"replay"|"reset";
 function slate(w:Take) {
   return {index:w.index,limit:w.limit,stars:w.count,charge:w.charge,mask:w.mask,focus:w.focus,hits:w.hits,
     points:w.points,clock:w.clock,safe:w.safe,tricks:w.tricks};
@@ -1812,7 +1813,8 @@ function Dubler({active}:{active:boolean}) {
     if(e.repeat) return;
     if(code===" " && playing) {e.preventDefault();callDouble();}
     else if(code==="p" || code==="Escape") {
-      if(playing || phase==="pause") { e.preventDefault();nextScreen(playing?"pause":"live"); }
+      if(phase==="reset" && code==="Escape") { e.preventDefault();nextScreen("live"); }
+      else if(playing || phase==="pause") { e.preventDefault();nextScreen(playing?"pause":"live"); }
       else if(replay) endReplay();
     } else if(code==="Enter") {
       if(menu) newScene(progress);
@@ -1978,6 +1980,7 @@ function Dubler({active}:{active:boolean}) {
           <span>{stats.hits}/{stats.limit}</span>
         </div>
         <button type="button" className="db-tool" onClick={toggleAudio} title="Dźwięk" aria-label="Dźwięk" aria-pressed={sound}><Icon name={sound?"sound":"mute"}/></button>
+        {playing && <button className="db-tool db-reset" type="button" onClick={()=>nextScreen("reset")} title="Resetuj poziom" aria-label="Resetuj poziom"><Icon name="reset"/><span>Resetuj poziom</span></button>}
         {playing && <button className="db-tool" type="button" onClick={()=>nextScreen("pause")} aria-label="Pauza"><Icon name="pause"/></button>}
       </header>}
       <div className="db-view">
@@ -2006,6 +2009,16 @@ function Dubler({active}:{active:boolean}) {
             </div>
             <button type="button" className="db-text db-challenge" onClick={()=>newScene(0,true)}>Wyzwanie „Jedno ujęcie”</button>
           </>}
+        </div>}
+        {phase==="reset" && <div className="db-wrap" role="dialog" aria-label="Potwierdzenie resetu poziomu">
+          <div>
+            <h3>Resetuj poziom?</h3>
+            <p>{single?"W wyzwaniu „Jedno ujęcie” powrócisz do pierwszej sceny.":"Czy na pewno chcesz rozpocząć tę scenę od nowa?"} Rekordy pozostaną zapisane.</p>
+          </div>
+          <div className="db-actions db-reset-actions">
+            <button type="button" className="db-text" autoFocus onClick={()=>nextScreen("live")}>Anuluj</button>
+            <button type="button" className="db-action" onClick={()=>newScene(single?0:stats.index,single)}>Resetuj</button>
+          </div>
         </div>}
         {(paused||won||lost) && <div className="db-wrap">
           <div role="status">
@@ -2133,6 +2146,8 @@ const cinemaCss=`
 .db-place span { color:var(--db-gold);font:bold 10px/1.1 Arial;letter-spacing:.15em }
 .db-place b { color:var(--db-ivory);font:500 19px/1.13 Georgia,serif }
 .db-bar .db-tool { width:40px;height:40px;border-radius:50%;background:#27202e; border:1px solid #ffe6aa38 }
+.db-bar .db-reset { width:auto; padding:0 12px; border-radius:7px; display:flex; align-items:center; gap:6px; flex-shrink:0; font:bold 12px Arial; white-space:nowrap }
+.db-reset-actions .db-text { min-width:76px }
 .db-counter,.db-shots { display:flex;gap:6px;align-items:center;color:var(--db-gold);font-size:16px;font-weight:bold }
 .db-shots {color:#ff8f94;margin-right:6px}
 .db-controls { min-height:72px;justify-content:space-between;border-top:1px solid var(--db-border) }
@@ -2177,6 +2192,9 @@ const cinemaCss=`
   .db-place b {font-size:15px}
   .db-place span {font-size:9px}
   .db-bar .db-tool { width:36px;height:36px;flex-shrink:0 }
+  .db-bar .db-reset { padding:0;justify-content:center;border-radius:50% }
+  .db-reset span { display:none }
+  .db-place { min-width:0;overflow-wrap:anywhere }
   .db-counter,.db-shots { font-size:14px; gap:3px; margin:0 }
   .db-counter svg,.db-shots svg { width:16px }
   .db-controls .db-double { font-size:13px; padding:7px 10px; min-height:49px }
@@ -2206,6 +2224,7 @@ const cinemaCss=`
 @media(max-width:360px) {
   .gh-choice button {padding:7px 8px;font-size:12px}
   .db-bar {gap:5px;padding:6px}
+  .db-bar .db-tool {width:30px;height:30px}
   .db-place b {font-size:13px}
   .db-hint {font-size:11.5px}
   .db-controls {gap:6px;padding:5px 6px}
