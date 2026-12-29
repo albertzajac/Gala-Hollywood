@@ -2052,7 +2052,6 @@ function Dubler({active}:{active:boolean}) {
               lost?<p>{single?"Wyzwanie zaczynasz od pierwszej sceny. Twoje rekordy są bezpieczne.":"Gdy pojawi się celownik, zatrzymaj czas i użyj dublera albo schowaj się za przeszkodą."}</p>:
               <p><b>{stats.points} pkt</b> · {stats.clock.toFixed(1).replace(".",",")} s · Zdjęcia {stats.hits}/{stats.limit}</p>}
           </div>
-          {!paused && (!won || !lastStage) && <SkinPicker skin={skin} onChange={chooseSkin}/>}
           <button type="button" className="db-action" onClick={()=>{
             if(paused)nextScreen("live");
             else if(lost)newScene(single?0:stats.index,single);
